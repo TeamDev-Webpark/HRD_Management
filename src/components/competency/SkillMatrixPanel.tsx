@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, FolderOpen } from "lucide-react";
+import { CheckCircle2, Download, FolderOpen } from "lucide-react";
 import {
   Badge,
   Button,
@@ -23,6 +23,7 @@ import {
   type SkillColumnDef,
   type SkillMatrixRow,
 } from "@/data/mock/skillAnalytics";
+import { downloadCsv } from "@/data/mock/hrdReportsPart1";
 
 interface SkillMatrixPanelProps {
   rows: SkillMatrixRow[];
@@ -46,6 +47,7 @@ export function SkillMatrixPanel({ rows, onChange, onNotify }: SkillMatrixPanelP
     col: SkillColumnDef;
   } | null>(null);
   const [formActual, setFormActual] = useState("3");
+  const [formTarget, setFormTarget] = useState("3");
 
   const departmentOptions = useMemo(() => {
     const depts = Array.from(new Set(rows.map((r) => r.department)));
@@ -73,11 +75,13 @@ export function SkillMatrixPanel({ rows, onChange, onNotify }: SkillMatrixPanelP
     const cell = row.skills[col.key] ?? { actual: 1, target: 3 };
     setEditingCell({ row, col });
     setFormActual(String(cell.actual));
+    setFormTarget(String(cell.target));
   };
 
   const handleSaveLevel = () => {
     if (!editingCell) return;
     const nextLevel = Number(formActual);
+    const nextTarget = Number(formTarget);
     onChange(
       rows.map((r) =>
         r.id === editingCell.row.id
@@ -86,8 +90,8 @@ export function SkillMatrixPanel({ rows, onChange, onNotify }: SkillMatrixPanelP
               skills: {
                 ...r.skills,
                 [editingCell.col.key]: {
-                  ...r.skills[editingCell.col.key],
                   actual: nextLevel,
+                  target: nextTarget,
                 },
               },
             }
@@ -95,9 +99,33 @@ export function SkillMatrixPanel({ rows, onChange, onNotify }: SkillMatrixPanelP
       )
     );
     onNotify(
-      `อัปเดตทักษะ ${editingCell.col.shortLabel} ของ ${editingCell.row.employeeName} เป็น Lv.${nextLevel} แล้ว`
+      `อัปเดตทักษะ ${editingCell.col.shortLabel} ของ ${editingCell.row.employeeName} (จริง Lv.${nextLevel} / เป้า Lv.${nextTarget}) แล้ว`
     );
     setEditingCell(null);
+  };
+
+  const handleExportMatrix = () => {
+    downloadCsv(
+      "hrd-skill-matrix-2569.csv",
+      [
+        "รหัสพนักงาน",
+        "ชื่อ-สกุล",
+        "ตำแหน่ง",
+        "แผนก",
+        ...SKILL_COLUMNS.map((c) => `${c.shortLabel} (จริง/เป้า)`),
+      ],
+      filtered.map((r) => [
+        r.employeeCode,
+        r.employeeName,
+        r.position,
+        r.department,
+        ...SKILL_COLUMNS.map((c) => {
+          const cell = r.skills[c.key] ?? { actual: 1, target: 3 };
+          return `Lv.${cell.actual}/Lv.${cell.target}`;
+        }),
+      ])
+    );
+    onNotify("ส่งออกตาราง Skill Matrix (CSV) เรียบร้อยแล้ว");
   };
 
   return (
@@ -118,7 +146,7 @@ export function SkillMatrixPanel({ rows, onChange, onNotify }: SkillMatrixPanelP
             className="w-56"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> ผ่านเกณฑ์
           </span>
@@ -126,8 +154,16 @@ export function SkillMatrixPanel({ rows, onChange, onNotify }: SkillMatrixPanelP
             <span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> สูงกว่าเกณฑ์
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> มี Gap (คลิกเพื่อปรับระดับ)
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> มี Gap
           </span>
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<Download className="h-3.5 w-3.5" />}
+            onClick={handleExportMatrix}
+          >
+            ส่งออก CSV
+          </Button>
         </div>
       </div>
 
@@ -250,14 +286,16 @@ export function SkillMatrixPanel({ rows, onChange, onNotify }: SkillMatrixPanelP
       >
         {editingCell && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-sm">
-              ระดับเป้าหมายประจำตำแหน่ง:{" "}
-              <strong className="text-[#1E293B]">
-                Lv.{editingCell.row.skills[editingCell.col.key]?.target ?? 3}
-              </strong>
-            </div>
+            <Select
+              label="ระดับเป้าหมายประจำตำแหน่ง (Target Level)"
+              required
+              value={formTarget}
+              onChange={setFormTarget}
+              options={LEVEL_OPTIONS}
+            />
             <Select
               label="ระดับทักษะปัจจุบัน (Actual Level)"
+              required
               value={formActual}
               onChange={setFormActual}
               options={LEVEL_OPTIONS}

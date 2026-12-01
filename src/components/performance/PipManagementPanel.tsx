@@ -20,7 +20,17 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type { PipRecordItem, PipStatus } from "@/data/mock/pmsReview";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 import { TRAINING_DEPARTMENT_OPTIONS } from "@/data/mock/trainingPlanning";
+
+function formatCurrentThaiDate(): string {
+  const now = new Date();
+  const months = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+  ];
+  return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear() + 543}`;
+}
 
 interface PipManagementPanelProps {
   items: PipRecordItem[];
@@ -42,7 +52,8 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const [empName, setEmpName] = useState("");
+  const [empCode, setEmpCode] = useState("EMP-1135");
+  const [empName, setEmpName] = useState("กิตติศักดิ์ วงศ์สุวรรณ");
   const [department, setDepartment] = useState("ฝ่ายปฏิบัติการและบริการ");
   const [durationDays, setDurationDays] = useState("90");
   const [progressPct, setProgressPct] = useState("30");
@@ -62,8 +73,10 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
 
   const openCreate = () => {
     setEditingId(null);
-    setEmpName("");
-    setDepartment("ฝ่ายปฏิบัติการและบริการ");
+    const defaultEmp = HRM_EMPLOYEES_REF[0];
+    setEmpCode(defaultEmp.employeeCode);
+    setEmpName(defaultEmp.name);
+    setDepartment(defaultEmp.department);
     setDurationDays("90");
     setProgressPct("0");
     setFocusArea("");
@@ -73,6 +86,7 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
 
   const openEdit = (item: PipRecordItem) => {
     setEditingId(item.id);
+    setEmpCode(item.employeeCode);
     setEmpName(item.employeeName);
     setDepartment(item.department);
     setDurationDays(String(item.durationDays));
@@ -103,16 +117,17 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
       );
       onNotify(`อัปเดตแผน PIP ของ "${empName.trim()}" เรียบร้อยแล้ว`);
     } else {
+      const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === empCode) || HRM_EMPLOYEES_REF[0];
       const created: PipRecordItem = {
         id: `PIP-${Date.now()}`,
         code: `PIP-69-${String(items.length + 1).padStart(2, "0")}`,
-        employeeCode: "EMP-1135",
-        employeeName: empName.trim(),
-        department,
-        position: "พนักงาน",
-        managerName: "พิมพ์ชนก วัฒนากูล",
+        employeeCode: emp.employeeCode,
+        employeeName: emp.name,
+        department: emp.department,
+        position: emp.position,
+        managerName: emp.managerName || "พิมพ์ชนก วัฒนากูล",
         durationDays: Number(durationDays) || 90,
-        periodLabel: `เริ่มวันนี้ (${durationDays} วัน)`,
+        periodLabel: `เริ่ม ${formatCurrentThaiDate()} (${durationDays} วัน)`,
         progressPct: pct,
         focusArea: focusArea.trim() || "ปรับปรุงผลการปฏิบัติงานตามเป้าหมายหลัก",
         status,
@@ -245,6 +260,7 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        size="lg"
         title={editingId ? "อัปเดตผลติดตามแผน PIP" : "เปิดแผนปรับปรุงผลงาน (PIP) ใหม่"}
         footer={
           <>
@@ -258,20 +274,52 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="ชื่อพนักงาน"
-              value={empName}
-              onChange={(e) => setEmpName(e.target.value)}
-              required
-            />
-            <Select
-              label="แผนก"
-              value={department}
-              onChange={setDepartment}
-              options={TRAINING_DEPARTMENT_OPTIONS.filter((o) => o.value !== "all")}
-            />
-          </div>
+          {editingId ? (
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EF4444]/10 text-sm font-bold text-[#EF4444]">
+                  {empName.slice(0, 2)}
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+                    <span>{empName}</span>
+                    <span className="text-xs font-normal text-[#64748B]">({empCode})</span>
+                  </div>
+                  <div className="text-xs text-[#64748B]">{department}</div>
+                </div>
+              </div>
+              <Badge variant={status === "passed" ? "success" : status === "extended" ? "danger" : "warning"}>
+                {status === "passed" ? "ผ่านเกณฑ์ PIP" : status === "extended" ? "ขยายเวลา" : "กำลังติดตาม"}
+              </Badge>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select
+                label="เลือกพนักงานที่เข้าแผน PIP"
+                searchable
+                searchPlaceholder="ค้นหาชื่อ หรือรหัส..."
+                value={empCode}
+                onChange={(code) => {
+                  const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === code);
+                  if (emp) {
+                    setEmpCode(emp.employeeCode);
+                    setEmpName(emp.name);
+                    setDepartment(emp.department);
+                  }
+                }}
+                options={HRM_EMPLOYEES_REF.map((e) => ({
+                  value: e.employeeCode,
+                  label: `${e.name} (${e.employeeCode})`,
+                }))}
+              />
+              <Input
+                label="แผนกสังกัด (ดึงอัตโนมัติ)"
+                value={department}
+                disabled
+                helperText="อ้างอิงตามฝ่ายงานของพนักงาน"
+              />
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Select
               label="ระยะเวลา PIP"

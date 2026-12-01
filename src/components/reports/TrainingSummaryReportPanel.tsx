@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FolderOpen, Star } from "lucide-react";
+import { Download, Eye, FolderOpen, Star } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
+  Modal,
   SearchBar,
   Select,
   Table,
@@ -33,6 +34,7 @@ export function TrainingSummaryReportPanel({
 }: TrainingSummaryReportPanelProps) {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("all");
+  const [viewing, setViewing] = useState<TrainingSummaryReportRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -46,6 +48,15 @@ export function TrainingSummaryReportPanel({
       );
     });
   }, [rows, search, catFilter]);
+
+  const totals = useMemo(() => {
+    const sessionsCount = filtered.reduce((s, r) => s + r.sessionsCount, 0);
+    const enrolled = filtered.reduce((s, r) => s + r.enrolled, 0);
+    const completed = filtered.reduce((s, r) => s + r.completed, 0);
+    const avgPass = filtered.length ? Math.round(filtered.reduce((s, r) => s + r.passRate, 0) / filtered.length) : 0;
+    const avgSat = filtered.length ? filtered.reduce((s, r) => s + r.avgSatisfaction, 0) / filtered.length : 0;
+    return { sessionsCount, enrolled, completed, avgPass, avgSat };
+  }, [filtered]);
 
   const handleExport = () => {
     downloadCsv(
@@ -115,8 +126,9 @@ export function TrainingSummaryReportPanel({
                 <TableHead className="w-[14%] text-center">หมวดหมู่</TableHead>
                 <TableHead className="w-[10%] text-center">จำนวนรุ่น</TableHead>
                 <TableHead className="w-[18%]">ผู้เรียนจบ / ลงทะเบียน</TableHead>
-                <TableHead className="w-[13%] text-center">อัตราผ่าน</TableHead>
-                <TableHead className="w-[13%] text-center">ความพึงพอใจ</TableHead>
+                <TableHead className="w-[12%] text-center">อัตราผ่าน</TableHead>
+                <TableHead className="w-[12%] text-center">ความพึงพอใจ</TableHead>
+                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -179,13 +191,75 @@ export function TrainingSummaryReportPanel({
                         </span>
                       </Tooltip>
                     </TableCell>
+                    <TableCell className="text-center">
+                      <Tooltip content="ดูรายละเอียดผลการจัดอบรมหลักสูตร">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(row)}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </Tooltip>
+                    </TableCell>
                   </TableRow>
                 );
               })}
+              <TableRow className="bg-[#F8FAFC] font-semibold hover:bg-[#F8FAFC]">
+                <TableCell colSpan={2} className="text-xs font-bold text-[#1E293B]">
+                  รวมทั้งหมด ({filtered.length} หลักสูตร)
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#1E293B]">
+                  {totals.sessionsCount} รุ่น
+                </TableCell>
+                <TableCell className="text-xs font-bold text-[#2563EB]">
+                  {totals.completed}/{totals.enrolled} คน ({totals.enrolled ? Math.round((totals.completed / totals.enrolled) * 100) : 0}%)
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-emerald-700">
+                  เฉลี่ย {totals.avgPass}%
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-amber-700">
+                  {totals.avgSat.toFixed(1)} / 5.0
+                </TableCell>
+                <TableCell />
+              </TableRow>
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={`รายละเอียดหลักสูตร — ${viewing?.courseName ?? ""}`}
+        description={viewing ? `${viewing.courseCode} • หมวด ${viewing.category}` : undefined}
+        footer={
+          <Button variant="outline" onClick={() => setViewing(null)}>
+            ปิดหน้าต่าง
+          </Button>
+        }
+      >
+        {viewing && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-center">
+              <p className="text-[11px] text-[#64748B]">จำนวนรุ่น</p>
+              <p className="mt-1 text-lg font-bold text-[#1E293B]">{viewing.sessionsCount} รุ่น</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#EFF6FF] p-3 text-center">
+              <p className="text-[11px] text-[#2563EB]">เรียนจบ / ลงทะเบียน</p>
+              <p className="mt-1 text-lg font-bold text-[#2563EB]">{viewing.completed}/{viewing.enrolled}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#ECFAF5] p-3 text-center">
+              <p className="text-[11px] text-[#1CA388]">อัตราผ่าน</p>
+              <p className="mt-1 text-lg font-bold text-[#1CA388]">{viewing.passRate}%</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#FEF9EC] p-3 text-center">
+              <p className="text-[11px] text-[#C68A12]">ความพึงพอใจ</p>
+              <p className="mt-1 text-lg font-bold text-[#C68A12]">{viewing.avgSatisfaction.toFixed(1)}/5.0</p>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

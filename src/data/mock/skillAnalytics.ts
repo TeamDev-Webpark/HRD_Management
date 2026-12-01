@@ -39,6 +39,7 @@ export interface SkillGapItem {
 }
 
 export type CertStatus = "valid" | "expiring" | "expired";
+export type VerificationStatus = "verified" | "pending" | "rejected";
 
 export interface SkillCertificationItem {
   id: string;
@@ -49,10 +50,19 @@ export interface SkillCertificationItem {
   certName: string;
   issuer: string;
   skillTag: string;
+  certType?: "Professional" | "Specialty" | "Associate" | "Compliance";
   issueDate: string;
   expiryDate: string;
+  isLifetime?: boolean;
   credentialNo: string;
+  credentialUrl?: string;
+  attachmentName?: string;
+  verificationStatus?: VerificationStatus;
+  verifiedBy?: string;
+  verifiedDate?: string;
+  mappedCompetency?: string;
   status: CertStatus;
+  renewalNotes?: string;
 }
 
 export const SKILL_COLUMNS: SkillColumnDef[] = [
@@ -289,9 +299,17 @@ export const INITIAL_SKILL_CERTIFICATIONS: SkillCertificationItem[] = [
     certName: "AWS Certified Solutions Architect – Associate",
     issuer: "Amazon Web Services",
     skillTag: "Cloud & Cyber Security",
+    certType: "Associate",
     issueDate: "15 มี.ค. 2568",
     expiryDate: "15 มี.ค. 2571",
+    isLifetime: false,
     credentialNo: "AWS-SAA-882419",
+    credentialUrl: "https://www.credly.com/badges/aws-solutions-architect-associate",
+    attachmentName: "AWS_Certified_Solutions_Architect.pdf",
+    verificationStatus: "verified",
+    verifiedBy: "พิมพ์ชนก วัฒนากูล (HR)",
+    verifiedDate: "16 มี.ค. 2568",
+    mappedCompetency: "FC-01 — สถาปัตยกรรมระบบและความปลอดภัยไซเบอร์",
     status: "valid",
   },
   {
@@ -303,9 +321,17 @@ export const INITIAL_SKILL_CERTIFICATIONS: SkillCertificationItem[] = [
     certName: "SHRM Certified Professional (SHRM-CP)",
     issuer: "SHRM",
     skillTag: "People Leadership & Coaching",
+    certType: "Professional",
     issueDate: "10 ม.ค. 2567",
     expiryDate: "10 ม.ค. 2570",
+    isLifetime: false,
     credentialNo: "SHRM-CP-441092",
+    credentialUrl: "https://www.shrm.org/credentials/verify",
+    attachmentName: "SHRM_CP_Certificate_Paweena.pdf",
+    verificationStatus: "verified",
+    verifiedBy: "วิริยะ เลิศสวัสดิ์ (HR Director)",
+    verifiedDate: "12 ม.ค. 2567",
+    mappedCompetency: "MC-01 — ภาวะผู้นำและการโค้ชชิ่งทีมงาน",
     status: "expiring",
   },
   {
@@ -317,9 +343,17 @@ export const INITIAL_SKILL_CERTIFICATIONS: SkillCertificationItem[] = [
     certName: "ISO/IEC 27001 Lead Implementer",
     issuer: "PECB",
     skillTag: "Cloud & Cyber Security",
+    certType: "Specialty",
     issueDate: "05 มิ.ย. 2568",
     expiryDate: "05 มิ.ย. 2571",
+    isLifetime: false,
     credentialNo: "PECB-27001-1904",
+    credentialUrl: "https://pecb.com/certificate-validation",
+    attachmentName: "ISO27001_Lead_Implementer.pdf",
+    verificationStatus: "verified",
+    verifiedBy: "พิมพ์ชนก วัฒนากูล (HR)",
+    verifiedDate: "06 มิ.ย. 2568",
+    mappedCompetency: "FC-01 — สถาปัตยกรรมระบบและความปลอดภัยไซเบอร์",
     status: "valid",
   },
   {
@@ -331,9 +365,17 @@ export const INITIAL_SKILL_CERTIFICATIONS: SkillCertificationItem[] = [
     certName: "Microsoft Certified: Power BI Data Analyst",
     issuer: "Microsoft",
     skillTag: "Data Analytics & AI Literacy",
+    certType: "Associate",
     issueDate: "20 ต.ค. 2567",
     expiryDate: "20 ต.ค. 2569",
+    isLifetime: false,
     credentialNo: "MS-PL300-77213",
+    credentialUrl: "https://learn.microsoft.com/credentials/verification",
+    attachmentName: "PowerBI_Data_Analyst_Siriporn.pdf",
+    verificationStatus: "verified",
+    verifiedBy: "พิมพ์ชนก วัฒนากูล (HR)",
+    verifiedDate: "22 ต.ค. 2567",
+    mappedCompetency: "FC-02 — การวิเคราะห์ข้อมูลและ AI Literacy",
     status: "expired",
   },
   {
@@ -345,9 +387,17 @@ export const INITIAL_SKILL_CERTIFICATIONS: SkillCertificationItem[] = [
     certName: "Project Management Professional (PMP)",
     issuer: "PMI",
     skillTag: "Agile & Project Delivery",
+    certType: "Professional",
     issueDate: "12 ก.พ. 2567",
     expiryDate: "12 ก.พ. 2570",
+    isLifetime: false,
     credentialNo: "PMI-PMP-319540",
+    credentialUrl: "https://www.credly.com/badges/pmp",
+    attachmentName: "PMP_Certificate_Attapon.pdf",
+    verificationStatus: "verified",
+    verifiedBy: "วิริยะ เลิศสวัสดิ์ (HR Director)",
+    verifiedDate: "15 ก.พ. 2567",
+    mappedCompetency: "MC-02 — การคิดเชิงกลยุทธ์และการตัดสินใจด้วยข้อมูล",
     status: "expiring",
   },
   {
@@ -359,9 +409,17 @@ export const INITIAL_SKILL_CERTIFICATIONS: SkillCertificationItem[] = [
     certName: "Nielsen Norman Group UX Certification",
     issuer: "NN/g",
     skillTag: "Customer & Business Consulting",
+    certType: "Specialty",
     issueDate: "01 ส.ค. 2568",
-    expiryDate: "ตลอดชีพ",
+    expiryDate: "ตลอดชีพ (No Expiration)",
+    isLifetime: true,
     credentialNo: "NNG-UXC-55821",
+    credentialUrl: "https://www.nngroup.com/ux-certification/verify",
+    attachmentName: "NNG_UX_Certification.pdf",
+    verificationStatus: "verified",
+    verifiedBy: "พิมพ์ชนก วัฒนากูล (HR)",
+    verifiedDate: "03 ส.ค. 2568",
+    mappedCompetency: "CC-01 — การมุ่งเน้นลูกค้าและคุณภาพงาน",
     status: "valid",
   },
   {
@@ -373,9 +431,17 @@ export const INITIAL_SKILL_CERTIFICATIONS: SkillCertificationItem[] = [
     certName: "Chartered Financial Analyst (CFA Level II)",
     issuer: "CFA Institute",
     skillTag: "Data Analytics & AI Literacy",
+    certType: "Professional",
     issueDate: "18 ก.ย. 2568",
-    expiryDate: "ตลอดชีพ",
+    expiryDate: "ตลอดชีพ (No Expiration)",
+    isLifetime: true,
     credentialNo: "CFA-L2-90314",
+    credentialUrl: "https://www.cfainstitute.org/verify",
+    attachmentName: "CFA_Level2_Piyapong.pdf",
+    verificationStatus: "pending",
+    verifiedBy: "รอเจ้าหน้าที่ HR ตรวจสอบหลักฐาน",
+    verifiedDate: "—",
+    mappedCompetency: "FC-02 — การวิเคราะห์ข้อมูลและ AI Literacy",
     status: "valid",
   },
 ];

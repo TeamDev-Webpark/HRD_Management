@@ -439,24 +439,24 @@ export function ElearningEditorModal({
                     <div>
                       <div className="flex items-center gap-2">
                         <h5 className="text-xs font-bold text-[#1E293B] sm:text-sm">
-                          จุดพักเด้งคำถามระหว่างดูคลิป
+                          ช่วงคั่นเพื่อถามคำถามระหว่างดูคลิป (Video Checkpoints)
                         </h5>
                         <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
-                          {(currentChapter.videoCheckpoints ?? []).length} จุด
+                          {(currentChapter.videoCheckpoints ?? []).length} ช่วงคั่น
                         </span>
                       </div>
                       <p className="text-[11px] text-[#64748B]">
-                        เมื่อผู้เรียนดูคลิปถึงเวลาที่ตั้งไว้ วิดีโอจะหยุดและเด้งคำถามขึ้นมาทันที
+                        เมื่อผู้เรียนดูคลิปถึงเวลาที่ตั้งไว้ วิดีโอจะหยุดอัตโนมัติและเด้งคำถามขึ้นมาให้ตอบก่อนดูต่อ (เหมือนระบบ QE Tracking)
                       </p>
                     </div>
 
-                    <Tooltip content="เพิ่มคำถามคั่นกลางตามเวลาปัจจุบันของคลิป (หรือปรับนาที:วินาทีเองได้)">
+                    <Tooltip content="เพิ่มช่วงคั่นเพื่อถามคำถามตามเวลาปัจจุบันของคลิป (หรือระบุนาที:วินาทีเองได้)">
                       <Button
                         size="sm"
                         leftIcon={<Plus className="h-3.5 w-3.5" />}
                         onClick={addCheckpoint}
                       >
-                        เพิ่มจุดพัก{" "}
+                        + เพิ่มช่วงคั่นเพื่อถาม{" "}
                         {currentChapter.videoUrl && previewCurrentSec > 0
                           ? `(${formatMmSs(previewCurrentSec)})`
                           : ""}
@@ -466,7 +466,7 @@ export function ElearningEditorModal({
 
                   {(currentChapter.videoCheckpoints ?? []).length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center text-xs text-[#64748B]">
-                      ยังไม่มีจุดพักถามคำถาม — กดปุ่ม <strong className="text-[#2563EB]">+ เพิ่มจุดพัก</strong> เพื่อตั้งเวลาเด้งคำถามในคลิป
+                      ยังไม่มีช่วงคั่นเพื่อถามคำถาม — กดปุ่ม <strong className="text-[#2563EB]">+ เพิ่มช่วงคั่นเพื่อถาม</strong> เพื่อตั้งเวลาเด้งคำถามในคลิป
                     </div>
                   ) : (
                     <div className="space-y-3">

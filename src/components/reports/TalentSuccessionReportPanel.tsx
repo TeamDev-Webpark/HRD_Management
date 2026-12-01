@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FolderOpen } from "lucide-react";
+import { Download, Eye, FolderOpen } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
+  Modal,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -29,16 +31,33 @@ export function TalentSuccessionReportPanel({
   onNotify,
 }: TalentSuccessionReportPanelProps) {
   const [search, setSearch] = useState("");
+  const [covFilter, setCovFilter] = useState<"all" | "strong" | "need-support">("all");
+  const [viewing, setViewing] = useState<TalentSuccessionReportRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
+    return rows.filter((r) => {
+      const covPct = Math.round((r.coveredPositions / r.keyPositions) * 100);
+      if (covFilter === "strong" && covPct < 80) return false;
+      if (covFilter === "need-support" && covPct >= 80) return false;
+      if (!q) return true;
+      return (
         r.deptCode.toLowerCase().includes(q) ||
         r.department.toLowerCase().includes(q)
-    );
-  }, [rows, search]);
+      );
+    });
+  }, [rows, search, covFilter]);
+
+  const totals = useMemo(() => {
+    const talentCount = filtered.reduce((s, r) => s + r.talentCount, 0);
+    const hipoCount = filtered.reduce((s, r) => s + r.hipoCount, 0);
+    const keyPositions = filtered.reduce((s, r) => s + r.keyPositions, 0);
+    const coveredPositions = filtered.reduce((s, r) => s + r.coveredPositions, 0);
+    const readyNowSuccessors = filtered.reduce((s, r) => s + r.readyNowSuccessors, 0);
+    const highFlightRisk = filtered.reduce((s, r) => s + r.highFlightRisk, 0);
+    const covPct = keyPositions > 0 ? Math.round((coveredPositions / keyPositions) * 100) : 0;
+    return { talentCount, hipoCount, keyPositions, coveredPositions, readyNowSuccessors, highFlightRisk, covPct };
+  }, [filtered]);
 
   const handleExport = () => {
     downloadCsv(
@@ -61,12 +80,24 @@ export function TalentSuccessionReportPanel({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="ค้นหาชื่อแผนก หรือรหัสแผนก..."
-          className="w-full sm:w-80"
-        />
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="ค้นหาชื่อแผนก หรือรหัสแผนก..."
+            className="w-full sm:w-72"
+          />
+          <Select
+            value={covFilter}
+            onChange={(v) => setCovFilter(v as "all" | "strong" | "need-support")}
+            options={[
+              { value: "all", label: "ภาพรวมความพร้อม: ทั้งหมด" },
+              { value: "strong", label: "แข็งแกร่ง (≥ 80%)" },
+              { value: "need-support", label: "ต้องเสริมผู้สืบทอด (< 80%)" },
+            ]}
+            className="w-56"
+          />
+        </div>
         <Tooltip content="ดาวน์โหลดรายงาน Talent & Succession Coverage เป็นไฟล์ CSV">
           <Button
             variant="outline"
@@ -104,6 +135,7 @@ export function TalentSuccessionReportPanel({
                 <TableHead className="w-[14%] text-center">พร้อมทันที</TableHead>
                 <TableHead className="w-[14%] text-center">เสี่ยงลาออกสูง</TableHead>
                 <TableHead className="w-[12%] text-center">สถานะภาพรวม</TableHead>
+                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -186,13 +218,75 @@ export function TalentSuccessionReportPanel({
                         </Badge>
                       </Tooltip>
                     </TableCell>
+                    <TableCell className="text-center">
+                      <Tooltip content="ดูรายละเอียด Talent & Succession รายแผนก">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(row)}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </Tooltip>
+                    </TableCell>
                   </TableRow>
                 );
               })}
+              <TableRow className="bg-[#F8FAFC] font-semibold hover:bg-[#F8FAFC]">
+                <TableCell className="text-xs font-bold text-[#1E293B]">
+                  รวมทั้งหมด ({filtered.length} แผนก)
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#1E293B]">
+                  {totals.talentCount} / HiPo {totals.hipoCount}
+                </TableCell>
+                <TableCell className="text-xs font-bold text-[#2563EB]">
+                  {totals.coveredPositions}/{totals.keyPositions} ({totals.covPct}%)
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-emerald-700">
+                  {totals.readyNowSuccessors} คน
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#DC2626]">
+                  {totals.highFlightRisk} คน
+                </TableCell>
+                <TableCell colSpan={2} />
+              </TableRow>
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={`เจาะลึก Talent & Succession — ${viewing?.department ?? ""}`}
+        description={viewing ? `รหัสแผนก ${viewing.deptCode}` : undefined}
+        footer={
+          <Button variant="outline" onClick={() => setViewing(null)}>
+            ปิดหน้าต่าง
+          </Button>
+        }
+      >
+        {viewing && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#EFF6FF] p-3 text-center">
+              <p className="text-[11px] text-[#2563EB]">Talent / HiPo</p>
+              <p className="mt-1 text-lg font-bold text-[#2563EB]">{viewing.talentCount} / {viewing.hipoCount}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-center">
+              <p className="text-[11px] text-[#64748B]">ตำแหน่งสำคัญมีทายาท</p>
+              <p className="mt-1 text-lg font-bold text-[#1E293B]">{viewing.coveredPositions}/{viewing.keyPositions}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#ECFAF5] p-3 text-center">
+              <p className="text-[11px] text-[#1CA388]">พร้อมทันที</p>
+              <p className="mt-1 text-lg font-bold text-[#1CA388]">{viewing.readyNowSuccessors} คน</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#FEF2F2] p-3 text-center">
+              <p className="text-[11px] text-[#DC2626]">เสี่ยงลาออกสูง</p>
+              <p className="mt-1 text-lg font-bold text-[#DC2626]">{viewing.highFlightRisk} คน</p>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, FolderOpen, Pencil, Plus } from "lucide-react";
+import { CalendarDays, CheckCircle2, FolderOpen, Info, Pencil, Plus } from "lucide-react";
 import {
   Badge,
   Button,
@@ -49,6 +49,79 @@ const TYPE_META: Record<
   Quarterly: { variant: "neutral", hint: "รอบติดตามผล OKR / KPI รายไตรมาส" },
 };
 
+const THAI_MONTH_MAP: Record<string, number> = {
+  "ม.ค.": 1, "ก.พ.": 2, "มี.ค.": 3, "เม.ย.": 4, "พ.ค.": 5, "มิ.ย.": 6,
+  "ก.ค.": 7, "ส.ค.": 8, "ก.ย.": 9, "ต.ค.": 10, "พ.ย.": 11, "ธ.ค.": 12,
+};
+
+const THAI_MONTHS_SHORT = [
+  "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+  "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+];
+
+function formatThaiDateRange(startIso: string, endIso: string): string {
+  if (!startIso && !endIso) return "";
+  if (startIso && !endIso) {
+    const [y, m, d] = startIso.split("-").map(Number);
+    return `${d} ${THAI_MONTHS_SHORT[(m || 1) - 1]} ${(y || 2027) + 543}`;
+  }
+  if (!startIso && endIso) {
+    const [y, m, d] = endIso.split("-").map(Number);
+    return `ถึง ${d} ${THAI_MONTHS_SHORT[(m || 1) - 1]} ${(y || 2027) + 543}`;
+  }
+
+  const [y1, m1, d1] = startIso.split("-").map(Number);
+  const [y2, m2, d2] = endIso.split("-").map(Number);
+  const thY1 = (y1 || 2027) + 543;
+  const thY2 = (y2 || 2027) + 543;
+
+  if (y1 === y2) {
+    if (m1 === m2) {
+      if (d1 === d2) {
+        return `${d1} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} ${thY1}`;
+      }
+      return `${d1} – ${d2} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} ${thY1}`;
+    }
+    return `${d1} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} – ${d2} ${THAI_MONTHS_SHORT[(m2 || 1) - 1]} ${thY1}`;
+  }
+  return `${d1} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} ${thY1} – ${d2} ${THAI_MONTHS_SHORT[(m2 || 1) - 1]} ${thY2}`;
+}
+
+function formatThaiSingleDate(iso: string): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return "";
+  return `${d} ${THAI_MONTHS_SHORT[(m || 1) - 1]} ${(y || 2027) + 543}`;
+}
+
+function parseThaiDateRange(text: string): { start: string; end: string } | null {
+  if (!text) return null;
+  const m1 = text.match(/(\d{1,2})\s+([^\s]+)\s*[–-]\s*(\d{1,2})\s+([^\s]+)\s+(\d{4})/);
+  if (m1) {
+    const d1 = parseInt(m1[1]);
+    const mo1 = THAI_MONTH_MAP[m1[2]] || 1;
+    const d2 = parseInt(m1[3]);
+    const mo2 = THAI_MONTH_MAP[m1[4]] || 12;
+    const yr = parseInt(m1[5]) - 543;
+    return {
+      start: `${yr}-${String(mo1).padStart(2, "0")}-${String(d1).padStart(2, "0")}`,
+      end: `${yr}-${String(mo2).padStart(2, "0")}-${String(d2).padStart(2, "0")}`,
+    };
+  }
+  const m2 = text.match(/(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([^\s]+)\s+(\d{4})/);
+  if (m2) {
+    const d1 = parseInt(m2[1]);
+    const d2 = parseInt(m2[2]);
+    const mo = THAI_MONTH_MAP[m2[3]] || 12;
+    const yr = parseInt(m2[4]) - 543;
+    return {
+      start: `${yr}-${String(mo).padStart(2, "0")}-${String(d1).padStart(2, "0")}`,
+      end: `${yr}-${String(mo).padStart(2, "0")}-${String(d2).padStart(2, "0")}`,
+    };
+  }
+  return null;
+}
+
 export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCyclePanelProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | CycleStatus>("all");
@@ -59,8 +132,10 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
 
   const [name, setName] = useState("");
   const [cycleType, setCycleType] = useState<EvaluationCycleItem["cycleType"]>("Annual");
-  const [periodLabel, setPeriodLabel] = useState("1 ม.ค. – 31 ธ.ค. 2570");
-  const [reviewWindow, setReviewWindow] = useState("1 – 20 ธ.ค. 2570");
+  const [periodStartDate, setPeriodStartDate] = useState("2027-01-01");
+  const [periodEndDate, setPeriodEndDate] = useState("2027-12-31");
+  const [reviewStartDate, setReviewStartDate] = useState("2027-12-01");
+  const [reviewEndDate, setReviewEndDate] = useState("2027-12-25");
   const [kpiWeight, setKpiWeight] = useState("60");
   const [status, setStatus] = useState<CycleStatus>("upcoming");
 
@@ -81,12 +156,43 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
   const currentPage = Math.min(page, totalPages);
   const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
+  const handleCycleTypeChange = (type: EvaluationCycleItem["cycleType"]) => {
+    setCycleType(type);
+    if (type === "Annual") {
+      if (!name || name.includes("การประเมิน")) setName("การประเมินผลการปฏิบัติงานประจำปี 2570");
+      setPeriodStartDate("2027-01-01");
+      setPeriodEndDate("2027-12-31");
+      setReviewStartDate("2027-12-01");
+      setReviewEndDate("2027-12-25");
+    } else if (type === "Mid-Year") {
+      if (!name || name.includes("การประเมิน")) setName("การประเมินผลงานกลางปี 2570 (Mid-Year Review)");
+      setPeriodStartDate("2027-01-01");
+      setPeriodEndDate("2027-06-30");
+      setReviewStartDate("2027-06-01");
+      setReviewEndDate("2027-06-20");
+    } else if (type === "Probation") {
+      if (!name || name.includes("การประเมิน")) setName("การประเมินทดลองงาน 119 วัน (รอบ Q1/2570)");
+      setPeriodStartDate("2027-01-01");
+      setPeriodEndDate("2027-04-30");
+      setReviewStartDate("2027-04-15");
+      setReviewEndDate("2027-04-30");
+    } else if (type === "Quarterly") {
+      if (!name || name.includes("การประเมิน")) setName("การประเมินผลงานไตรมาส 1/2570 (Q1 OKR Review)");
+      setPeriodStartDate("2027-01-01");
+      setPeriodEndDate("2027-03-31");
+      setReviewStartDate("2027-03-15");
+      setReviewEndDate("2027-03-31");
+    }
+  };
+
   const openCreate = () => {
     setEditingId(null);
-    setName("");
+    setName("การประเมินผลการปฏิบัติงานประจำปี 2570");
     setCycleType("Annual");
-    setPeriodLabel("1 ม.ค. – 31 ธ.ค. 2570");
-    setReviewWindow("1 – 20 ธ.ค. 2570");
+    setPeriodStartDate("2027-01-01");
+    setPeriodEndDate("2027-12-31");
+    setReviewStartDate("2027-12-01");
+    setReviewEndDate("2027-12-25");
     setKpiWeight("60");
     setStatus("upcoming");
     setModalOpen(true);
@@ -96,8 +202,12 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
     setEditingId(item.id);
     setName(item.name);
     setCycleType(item.cycleType);
-    setPeriodLabel(item.periodLabel);
-    setReviewWindow(item.reviewWindow);
+    const parsedPeriod = parseThaiDateRange(item.periodLabel);
+    setPeriodStartDate(parsedPeriod?.start || "2027-01-01");
+    setPeriodEndDate(parsedPeriod?.end || "2027-12-31");
+    const parsedReview = parseThaiDateRange(item.reviewWindow);
+    setReviewStartDate(parsedReview?.start || "2027-12-01");
+    setReviewEndDate(parsedReview?.end || "2027-12-25");
     setKpiWeight(String(item.kpiWeight));
     setStatus(item.status);
     setModalOpen(true);
@@ -107,6 +217,8 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
     if (!name.trim()) return;
     const kpi = Math.min(100, Math.max(0, Number(kpiWeight) || 60));
     const comp = 100 - kpi;
+    const computedPeriod = formatThaiDateRange(periodStartDate, periodEndDate) || "1 ม.ค. – 31 ธ.ค. 2570";
+    const computedReview = formatThaiDateRange(reviewStartDate, reviewEndDate) || "1 – 25 ธ.ค. 2570";
 
     if (editingId) {
       onChange(
@@ -116,8 +228,8 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
                 ...item,
                 name: name.trim(),
                 cycleType,
-                periodLabel: periodLabel.trim() || item.periodLabel,
-                reviewWindow: reviewWindow.trim() || item.reviewWindow,
+                periodLabel: computedPeriod,
+                reviewWindow: computedReview,
                 kpiWeight: kpi,
                 competencyWeight: comp,
                 status,
@@ -132,8 +244,8 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
         code: `PMS-2570-${String(items.length + 1).padStart(2, "0")}`,
         name: name.trim(),
         cycleType,
-        periodLabel: periodLabel.trim() || "1 ม.ค. – 31 ธ.ค. 2570",
-        reviewWindow: reviewWindow.trim() || "รอระบุกำหนดการ",
+        periodLabel: computedPeriod,
+        reviewWindow: computedReview,
         eligibleEmployees: 482,
         submittedCount: 0,
         kpiWeight: kpi,
@@ -344,6 +456,7 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        size="xl"
         title={editingId ? "แก้ไขรอบการประเมินผล" : "สร้างรอบการประเมินผลใหม่"}
         footer={
           <>
@@ -357,57 +470,183 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
         }
       >
         <div className="space-y-4">
-          <Input
-            label="ชื่อรอบการประเมิน"
-            placeholder="เช่น การประเมินผลการปฏิบัติงานประจำปี 2570"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
-              label="ประเภทรอบประเมิน"
-              value={cycleType}
-              onChange={(v) => setCycleType(v as EvaluationCycleItem["cycleType"])}
-              options={[
-                { value: "Annual", label: "ประจำปี (Annual)" },
-                { value: "Mid-Year", label: "กลางปี (Mid-Year)" },
-                { value: "Probation", label: "ทดลองงาน (Probation)" },
-                { value: "Quarterly", label: "รายไตรมาส (Quarterly)" },
-              ]}
-            />
-            <Select
-              label="สถานะเริ่มต้น"
-              value={status}
-              onChange={(v) => setStatus(v as CycleStatus)}
-              options={[
-                { value: "upcoming", label: "รอเปิดรอบ" },
-                { value: "active", label: "กำลังเปิดประเมิน" },
-                { value: "closed", label: "ปิดรอบแล้ว" },
-              ]}
-            />
+          {/* ส่วนที่ 1: ข้อมูลทั่วไปของรอบประเมิน */}
+          <div>
+            <label className="text-xs font-semibold text-[#0F172A] mb-2 block">
+              ข้อมูลทั่วไปของรอบประเมิน (Cycle Information)
+            </label>
+            <div className="space-y-3">
+              <Input
+                label="ชื่อรอบการประเมิน"
+                placeholder="เช่น การประเมินผลการปฏิบัติงานประจำปี 2570"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                helperText="ชื่อรอบประเมินที่จะแสดงบนหัวแบบฟอร์มของพนักงานและหัวหน้างาน"
+                required
+              />
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Select
+                  label="ประเภทรอบประเมิน"
+                  value={cycleType}
+                  onChange={(v) => handleCycleTypeChange(v as EvaluationCycleItem["cycleType"])}
+                  options={[
+                    { value: "Annual", label: "ประจำปี (Annual)" },
+                    { value: "Mid-Year", label: "กลางปี (Mid-Year)" },
+                    { value: "Probation", label: "ทดลองงาน (Probation)" },
+                    { value: "Quarterly", label: "รายไตรมาส (Quarterly)" },
+                  ]}
+                />
+                <Select
+                  label="สถานะเริ่มต้น"
+                  value={status}
+                  onChange={(v) => setStatus(v as CycleStatus)}
+                  options={[
+                    { value: "upcoming", label: "รอเปิดรอบ (ยังไม่เปิดกรอก)" },
+                    { value: "active", label: "กำลังเปิดประเมิน (กรอกได้ทันที)" },
+                    { value: "closed", label: "ปิดรอบแล้ว" },
+                  ]}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
+                <span className="font-medium text-[#475569]">แม่แบบด่วน:</span>
+                <button
+                  type="button"
+                  onClick={() => handleCycleTypeChange("Annual")}
+                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                    cycleType === "Annual"
+                      ? "bg-[#2563EB] text-white font-medium"
+                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
+                  }`}
+                >
+                  ประจำปี 2570
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCycleTypeChange("Mid-Year")}
+                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                    cycleType === "Mid-Year"
+                      ? "bg-[#2563EB] text-white font-medium"
+                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
+                  }`}
+                >
+                  กลางปี H1
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCycleTypeChange("Quarterly")}
+                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                    cycleType === "Quarterly"
+                      ? "bg-[#2563EB] text-white font-medium"
+                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
+                  }`}
+                >
+                  ไตรมาส Q1
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCycleTypeChange("Probation")}
+                  className={`rounded-md px-2.5 py-1 text-xs transition ${
+                    cycleType === "Probation"
+                      ? "bg-[#2563EB] text-white font-medium"
+                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
+                  }`}
+                >
+                  ทดลองงาน
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="ช่วงเวลาผลงานที่ประเมิน"
-              value={periodLabel}
-              onChange={(e) => setPeriodLabel(e.target.value)}
-            />
-            <Input
-              label="ช่วงเวลาเปิดให้กรอกประเมิน"
-              value={reviewWindow}
-              onChange={(e) => setReviewWindow(e.target.value)}
-            />
+
+          {/* ส่วนที่ 2: ช่วงเวลาผลงานที่นำมาประเมิน */}
+          <div className="border-t border-[#F1F5F9] pt-2">
+            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
+              ช่วงเวลาผลงานที่นำมาประเมิน (Performance Period)
+            </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="วันเริ่มต้นผลงาน"
+                type="date"
+                value={periodStartDate}
+                onChange={(e) => setPeriodStartDate(e.target.value)}
+                helperText={`เริ่มเก็บผลงาน: ${formatThaiSingleDate(periodStartDate)}`}
+                required
+              />
+              <Input
+                label="วันสิ้นสุดผลงาน"
+                type="date"
+                value={periodEndDate}
+                min={periodStartDate}
+                onChange={(e) => setPeriodEndDate(e.target.value)}
+                helperText={`สิ้นสุดรอบผลงาน: ${formatThaiSingleDate(periodEndDate)}`}
+                required
+              />
+            </div>
           </div>
-          <Input
-            label="สัดส่วนน้ำหนัก KPI (%)"
-            type="number"
-            min={0}
-            max={100}
-            value={kpiWeight}
-            onChange={(e) => setKpiWeight(e.target.value)}
-            helperText={`สัดส่วนสมรรถนะ (Competency) จะถูกคำนวณอัตโนมัติเป็น ${Math.max(0, 100 - (Number(kpiWeight) || 0))}%`}
-          />
+
+          {/* ส่วนที่ 3: ช่วงเวลาเปิดระบบให้กรอกประเมิน */}
+          <div className="border-t border-[#F1F5F9] pt-2">
+            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
+              ช่วงเวลาเปิดระบบให้กรอกประเมิน (Review Window)
+            </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="วันเปิดรับแบบประเมิน"
+                type="date"
+                value={reviewStartDate}
+                onChange={(e) => setReviewStartDate(e.target.value)}
+                helperText={`เปิดรับให้กรอก: ${formatThaiSingleDate(reviewStartDate)}`}
+                required
+              />
+              <Input
+                label="วันปิดรับ (กำหนดส่ง)"
+                type="date"
+                value={reviewEndDate}
+                min={reviewStartDate}
+                onChange={(e) => setReviewEndDate(e.target.value)}
+                helperText={`กำหนดส่งสุดท้าย: ${formatThaiSingleDate(reviewEndDate)}`}
+                required
+              />
+            </div>
+          </div>
+
+          {/* ส่วนที่ 4: สัดส่วนคะแนนประเมิน */}
+          <div className="border-t border-[#F1F5F9] pt-2">
+            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
+              สัดส่วนคะแนนประเมิน (ต้องรวมได้ 100%)
+            </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
+              <Input
+                label="น้ำหนัก KPI (%)"
+                type="number"
+                min={0}
+                max={100}
+                value={kpiWeight}
+                onChange={(e) => setKpiWeight(e.target.value)}
+                helperText="เป้าหมายเชิงผลงาน"
+              />
+              <Input
+                label="Competency (%)"
+                type="number"
+                value={String(Math.max(0, 100 - (Number(kpiWeight) || 0)))}
+                disabled
+                helperText="สมรรถนะพฤติกรรม (คำนวณอัตโนมัติ)"
+              />
+            </div>
+            <div className="space-y-1.5 pt-2">
+              <div className="flex justify-between text-xs text-[#64748B]">
+                <span>KPI: <strong className="text-[#2563EB]">{Number(kpiWeight) || 0}%</strong></span>
+                <span>Competency: <strong className="text-[#059669]">{Math.max(0, 100 - (Number(kpiWeight) || 0))}%</strong></span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                <div
+                  className="h-full bg-[#2563EB] transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, Number(kpiWeight) || 0))}%` }}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </Modal>
     </div>

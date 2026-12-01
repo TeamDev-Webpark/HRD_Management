@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FolderOpen, ShieldAlert } from "lucide-react";
+import { Download, FolderOpen, ShieldAlert } from "lucide-react";
 import {
   Badge,
+  Button,
   EmptyState,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +18,7 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type { AuditActionType, RbacAuditLogItem } from "@/data/mock/rbacData";
+import { downloadCsv } from "@/data/mock/hrdReportsPart1";
 
 interface RbacAuditLogPanelProps {
   logs: RbacAuditLogItem[];
@@ -35,33 +38,71 @@ const ACTION_META: Record<
 
 export function RbacAuditLogPanel({ logs }: RbacAuditLogPanelProps) {
   const [search, setSearch] = useState("");
+  const [actionFilter, setActionFilter] = useState<"all" | AuditActionType>("all");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return logs;
-    return logs.filter(
-      (l) =>
+    return logs.filter((l) => {
+      if (actionFilter !== "all" && l.actionType !== actionFilter) return false;
+      if (!q) return true;
+      return (
         l.actorName.toLowerCase().includes(q) ||
         l.target.toLowerCase().includes(q) ||
         l.detail.toLowerCase().includes(q)
+      );
+    });
+  }, [logs, search, actionFilter]);
+
+  const handleExport = () => {
+    downloadCsv(
+      "hrd-rbac-audit-log.csv",
+      ["วัน-เวลา", "ผู้ดำเนินการ", "ประเภทเหตุการณ์", "เป้าหมาย", "รายละเอียด"],
+      filtered.map((l) => [
+        l.timestamp,
+        l.actorName,
+        ACTION_META[l.actionType].label,
+        l.target,
+        l.detail,
+      ])
     );
-  }, [logs, search]);
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="ค้นหาผู้ดำเนินการ, เป้าหมาย หรือรายละเอียดการเปลี่ยนแปลง..."
-          className="w-full sm:w-80"
-        />
-        <Tooltip content="บันทึกประวัติการเปลี่ยนแปลงสิทธิ์แบบ Append-Only ไม่สามารถแก้ไขหรือลบย้อนหลังได้">
-          <span className="inline-flex cursor-help items-center gap-1.5 text-xs font-medium text-[#64748B]">
-            <ShieldAlert className="h-4 w-4 text-[#2563EB]" />
-            Immutable Audit Trail ({logs.length} รายการ)
-          </span>
-        </Tooltip>
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="ค้นหาผู้ดำเนินการ, เป้าหมาย หรือรายละเอียดการเปลี่ยนแปลง..."
+            className="w-full sm:w-72"
+          />
+          <Select
+            value={actionFilter}
+            onChange={(v) => setActionFilter(v as "all" | AuditActionType)}
+            options={[
+              { value: "all", label: "เหตุการณ์: ทั้งหมด" },
+              ...Object.entries(ACTION_META).map(([k, v]) => ({ value: k, label: v.label })),
+            ]}
+            className="w-52"
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <Tooltip content="บันทึกประวัติการเปลี่ยนแปลงสิทธิ์แบบ Append-Only ไม่สามารถแก้ไขหรือลบย้อนหลังได้">
+            <span className="inline-flex cursor-help items-center gap-1.5 text-xs font-medium text-[#64748B]">
+              <ShieldAlert className="h-4 w-4 text-[#2563EB]" />
+              {filtered.length}/{logs.length} รายการ
+            </span>
+          </Tooltip>
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<Download className="h-4 w-4" />}
+            onClick={handleExport}
+          >
+            ส่งออก CSV
+          </Button>
+        </div>
       </div>
 
       {filtered.length === 0 ? (

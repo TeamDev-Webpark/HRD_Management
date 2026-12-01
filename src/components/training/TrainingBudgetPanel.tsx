@@ -108,9 +108,10 @@ export function TrainingBudgetPanel({ items, onChange, onNotify }: TrainingBudge
       );
       onNotify(`อัปเดตงบประมาณ "${deptName.trim()}" เรียบร้อยแล้ว`);
     } else {
+      const nextNum = String(items.length + 1).padStart(2, "0");
       const created: TrainingBudgetItem = {
         id: `BG-${Date.now()}`,
-        code: `BG-2569-NEW`,
+        code: `BG-2569-${nextNum}`,
         department: deptName.trim(),
         costCenter: costCenter.trim() || "CC-1099",
         allocated: Math.max(0, Number(allocated) || 0),

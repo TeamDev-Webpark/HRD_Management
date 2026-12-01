@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, SlidersHorizontal, Sparkles } from "lucide-react";
-import { Badge, Button, Modal, Select, Tooltip } from "@/components/ui";
-import type { NineBoxScore, TalentPoolItem } from "@/data/mock/talentManagement";
+import { AlertTriangle, CheckCircle2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Badge, Button, Input, Modal, Select, Tooltip } from "@/components/ui";
+import type { NineBoxScore, TalentPoolItem, TalentTier } from "@/data/mock/talentManagement";
 
 interface NineBoxGridPanelProps {
   items: TalentPoolItem[];
@@ -37,9 +37,22 @@ const NINE_BOXES: BoxDef[] = [
 
 export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanelProps) {
   const [selectedBoxId, setSelectedBoxId] = useState<number | null>(9);
+  const [deptFilter, setDeptFilter] = useState<string>("all");
   const [editingTalent, setEditingTalent] = useState<TalentPoolItem | null>(null);
   const [formPerf, setFormPerf] = useState<string>("3");
   const [formPot, setFormPot] = useState<string>("3");
+  const [formTier, setFormTier] = useState<TalentTier>("HiPo");
+  const [formNote, setFormNote] = useState<string>("");
+
+  const deptOptions = useMemo(() => {
+    const depts = Array.from(new Set(items.map((i) => i.department)));
+    return [{ value: "all", label: "ทุกแผนกในองค์กร" }, ...depts.map((d) => ({ value: d, label: d }))];
+  }, [items]);
+
+  const deptFilteredItems = useMemo(
+    () => (deptFilter === "all" ? items : items.filter((i) => i.department === deptFilter)),
+    [items, deptFilter]
+  );
 
   const activeBox = useMemo(
     () => NINE_BOXES.find((b) => b.id === selectedBoxId) ?? null,
@@ -47,16 +60,25 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
   );
 
   const visibleTalents = useMemo(() => {
-    if (!activeBox) return items;
-    return items.filter(
+    if (!activeBox) return deptFilteredItems;
+    return deptFilteredItems.filter(
       (t) => t.performance === activeBox.perf && t.potential === activeBox.pot
     );
-  }, [items, activeBox]);
+  }, [deptFilteredItems, activeBox]);
+
+  const deriveSuggestedTier = (perf: NineBoxScore, pot: NineBoxScore): TalentTier => {
+    if (perf === 3 && pot === 3) return "HiPo";
+    if ((perf === 3 && pot === 2) || (perf === 2 && pot === 3)) return "Key Talent";
+    if (pot >= 2) return "Emerging Talent";
+    return "Core Performer";
+  };
 
   const openAdjust = (item: TalentPoolItem) => {
     setEditingTalent(item);
     setFormPerf(String(item.performance));
     setFormPot(String(item.potential));
+    setFormTier(item.tier);
+    setFormNote(item.nominationReason ?? "");
   };
 
   const handleSavePosition = () => {
@@ -65,13 +87,21 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
     const pot = Number(formPot) as NineBoxScore;
     onChange(
       items.map((row) =>
-        row.id === editingTalent.id ? { ...row, performance: perf, potential: pot } : row
+        row.id === editingTalent.id
+          ? {
+              ...row,
+              performance: perf,
+              potential: pot,
+              tier: formTier,
+              nominationReason: formNote.trim() || row.nominationReason,
+            }
+          : row
       )
     );
     const targetBox = NINE_BOXES.find((b) => b.perf === perf && b.pot === pot);
     if (targetBox) setSelectedBoxId(targetBox.id);
     onNotify(
-      `ย้ายตำแหน่ง 9-Box ของ ${editingTalent.employeeName} ไปที่ ${targetBox?.title ?? "กล่องใหม่"} แล้ว`
+      `Calibration: ย้ายตำแหน่ง 9-Box ของ ${editingTalent.employeeName} ไปที่ ${targetBox?.title ?? "กล่องใหม่"} (${formTier}) แล้ว`
     );
     setEditingTalent(null);
   };
@@ -81,10 +111,18 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
       {/* Left: Clean 3x3 Interactive Matrix */}
       <div className="space-y-3 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2 text-xs">
-          <div className="text-[#475569]">
-            <span className="font-semibold text-[#1E293B]">วิธีอ่านระดับ:</span> มุมขวาบน{" "}
-            <span className="font-bold text-emerald-700">B9 (Star) = สูงสุด</span> • มุมซ้ายล่าง{" "}
-            <span className="font-semibold text-rose-600">B1 = ต่ำสุด</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label="กรองตามแผนก"
+              value={deptFilter}
+              onChange={setDeptFilter}
+              options={deptOptions}
+              className="w-52"
+            />
+            <span className="text-[#475569]">
+              <span className="font-bold text-emerald-700">B9 (Star) = สูงสุด</span> •{" "}
+              <span className="font-semibold text-rose-600">B1 = ต่ำสุด</span>
+            </span>
           </div>
           {selectedBoxId !== null && (
             <button
@@ -92,7 +130,7 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
               onClick={() => setSelectedBoxId(null)}
               className="cursor-pointer text-xs font-semibold text-[#2563EB] hover:underline"
             >
-              แสดงทั้งหมด ({items.length} คน)
+              แสดงทั้งหมด ({deptFilteredItems.length} คน)
             </button>
           )}
         </div>
@@ -117,7 +155,7 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
           <div className="flex-1 space-y-2">
             <div className="grid grid-cols-3 gap-3">
               {NINE_BOXES.map((box) => {
-                const count = items.filter(
+                const count = deptFilteredItems.filter(
                   (t) => t.performance === box.perf && t.potential === box.pot
                 ).length;
                 const isSelected = selectedBoxId === box.id;
@@ -180,7 +218,14 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
           <Badge variant="primary">{visibleTalents.length} คน</Badge>
         </div>
 
-        <div className="mt-4 space-y-2.5">
+        {activeBox && (
+          <div className="mt-3 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs text-[#475569]">
+            <span className="font-semibold text-[#1E293B]">แนวทางบริหารจัดการ: </span>
+            {activeBox.actionHint}
+          </div>
+        )}
+
+        <div className="mt-3.5 space-y-2.5">
           {visibleTalents.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white p-6 text-center text-xs text-[#94A3B8]">
               ยังไม่มีพนักงานในกล่องนี้
@@ -192,19 +237,28 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
                 className="flex items-center justify-between gap-3 rounded-xl border border-[#EEF2F6] bg-white p-3.5"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-[#F3F0FF] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#7C6CF6]">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#475569]">
                       {t.employeeCode}
                     </span>
                     <span className="truncate text-sm font-semibold text-[#1E293B]">
                       {t.employeeName}
                     </span>
+                    {t.retentionRisk === "high" && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        เสี่ยงลาออกสูง
+                      </span>
+                    )}
                   </div>
                   <div className="mt-0.5 truncate text-xs text-[#64748B]">
                     {t.position} • {t.department}
                   </div>
+                  <div className="mt-0.5 truncate text-[11px] text-[#2563EB]">
+                    เป้าหมาย: {t.targetNextRole} ({t.tier})
+                  </div>
                 </div>
-                <Tooltip content="ปรับตำแหน่ง Performance / Potential ใน 9-Box">
+                <Tooltip content="Calibration: ปรับตำแหน่ง Performance / Potential ใน 9-Box">
                   <Button
                     size="sm"
                     variant="outline"
@@ -243,11 +297,15 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
           </>
         }
       >
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 text-xs">
           <Select
             label="ระดับผลงาน (Performance — แกนนอน)"
+            required
             value={formPerf}
-            onChange={setFormPerf}
+            onChange={(v) => {
+              setFormPerf(v);
+              setFormTier(deriveSuggestedTier(Number(v) as NineBoxScore, Number(formPot) as NineBoxScore));
+            }}
             options={[
               { value: "3", label: "3 — สูง (High Performance)" },
               { value: "2", label: "2 — ปานกลาง (Moderate)" },
@@ -256,13 +314,34 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
           />
           <Select
             label="ระดับศักยภาพ (Potential — แกนตั้ง)"
+            required
             value={formPot}
-            onChange={setFormPot}
+            onChange={(v) => {
+              setFormPot(v);
+              setFormTier(deriveSuggestedTier(Number(formPerf) as NineBoxScore, Number(v) as NineBoxScore));
+            }}
             options={[
               { value: "3", label: "3 — สูง (High Potential)" },
               { value: "2", label: "2 — ปานกลาง (Moderate)" },
               { value: "1", label: "1 — ต่ำ (Low)" },
             ]}
+          />
+          <Select
+            label="ปรับระดับกลุ่ม Talent (Tier)"
+            value={formTier}
+            onChange={(v) => setFormTier(v as TalentTier)}
+            options={[
+              { value: "HiPo", label: "HiPo (High Potential)" },
+              { value: "Key Talent", label: "Key Talent" },
+              { value: "Emerging Talent", label: "Emerging Talent" },
+              { value: "Core Performer", label: "Core Performer" },
+            ]}
+          />
+          <Input
+            label="เหตุผลการปรับ Calibration"
+            placeholder="เช่น คณะกรรมการ Calibration ปรับระดับตามผลงานไตรมาสล่าสุด"
+            value={formNote}
+            onChange={(e) => setFormNote(e.target.value)}
           />
         </div>
       </Modal>

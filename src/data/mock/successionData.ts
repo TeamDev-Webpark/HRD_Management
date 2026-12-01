@@ -14,6 +14,8 @@ export interface KeyPositionItem {
   incumbentName: string;
   criticality: CriticalityLevel;
   vacancyRisk: VacancyRisk;
+  vacancyReason?: string;
+  businessImpact?: string;
   successorsCount: number;
   status: PositionCoverageStatus;
 }
@@ -29,6 +31,9 @@ export interface SuccessorItem {
   rank: 1 | 2;
   readiness: ReadinessLevel;
   readinessScore: number;
+  strengths?: string;
+  developmentGap?: string;
+  nominatedBy?: string;
   status: SuccessorStatus;
 }
 
@@ -42,6 +47,9 @@ export interface ReadinessAssessmentItem {
   experienceScore: number; // 0-100
   skillMatchScore: number; // 0-100
   readiness: ReadinessLevel;
+  assessorName?: string;
+  evidence?: string;
+  readinessGaps?: string;
   assessedDate: string;
 }
 
@@ -53,6 +61,9 @@ export interface SuccessionPlanItem {
   primarySuccessor: string;
   backupSuccessor: string;
   keyMilestone: string;
+  handoverPlan?: string;
+  emergencyInterim?: string;
+  sponsorName?: string;
   targetDate: string;
   progress: number;
   status: SuccessionPlanStatus;

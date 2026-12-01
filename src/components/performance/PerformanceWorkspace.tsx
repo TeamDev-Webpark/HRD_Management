@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { usePersistentState } from "@/utils/usePersistentState";
 import {
   AlertTriangle,
   Award,
@@ -120,14 +121,14 @@ export function PerformanceWorkspace() {
   const activeTab: PmsTabKey = activeMeta.key;
 
   const [toast, setToast] = useState<string | null>(null);
-  const [cycles, setCycles] = useState(INITIAL_EVALUATION_CYCLES);
-  const [templates, setTemplates] = useState(INITIAL_EVALUATION_TEMPLATES);
-  const [goals, setGoals] = useState(INITIAL_GOALS);
-  const [checkins, setCheckins] = useState(INITIAL_CHECKINS);
-  const [reviews, setReviews] = useState(INITIAL_APPRAISAL_REVIEWS);
-  const [feedback360] = useState(INITIAL_FEEDBACK_360);
-  const [calibrations, setCalibrations] = useState(INITIAL_CALIBRATION_LIST);
-  const [pipRecords, setPipRecords] = useState(INITIAL_PIP_RECORDS);
+  const [cycles, setCycles] = usePersistentState("hrd_pms_cycles_v1", INITIAL_EVALUATION_CYCLES);
+  const [templates, setTemplates] = usePersistentState("hrd_pms_templates_v1", INITIAL_EVALUATION_TEMPLATES);
+  const [goals, setGoals] = usePersistentState("hrd_pms_goals_v1", INITIAL_GOALS);
+  const [checkins, setCheckins] = usePersistentState("hrd_pms_checkins_v1", INITIAL_CHECKINS);
+  const [reviews, setReviews] = usePersistentState("hrd_pms_reviews_v1", INITIAL_APPRAISAL_REVIEWS);
+  const [feedback360, setFeedback360] = usePersistentState("hrd_pms_360_v1", INITIAL_FEEDBACK_360);
+  const [calibrations, setCalibrations] = usePersistentState("hrd_pms_cal_v1", INITIAL_CALIBRATION_LIST);
+  const [pipRecords, setPipRecords] = usePersistentState("hrd_pms_pip_v1", INITIAL_PIP_RECORDS);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -595,7 +596,11 @@ export function PerformanceWorkspace() {
             <SelfManagerReviewPanel items={reviews} onChange={setReviews} onNotify={showToast} />
           )}
           {activeTab === "feedback360" && (
-            <Feedback360Panel items={feedback360} onNotify={showToast} />
+            <Feedback360Panel
+              items={feedback360}
+              onChange={setFeedback360}
+              onNotify={showToast}
+            />
           )}
           {activeTab === "calibration" && (
             <CalibrationRatingPanel

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { formatCurrentThaiDate } from "@/utils/thaiDate";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,14 +13,18 @@ import {
   Clock,
   FileCheck2,
   FolderOpen,
+  HelpCircle,
   LayoutGrid,
   List,
   Lock,
+  MessageSquare,
   PlayCircle,
   Printer,
   RotateCcw,
+  Send,
   Settings,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import {
   Badge,
@@ -52,17 +57,23 @@ interface ElearningClassroomPanelProps {
   courses: ElearningCourseCardItem[];
   onChange: (courses: ElearningCourseCardItem[]) => void;
   onNotify: (message: string) => void;
+  initialActiveCourseId?: string | null;
+  onBack?: () => void;
+  onPassCourseExam?: (courseTitle: string, score: number) => void;
 }
 
 export function ElearningClassroomPanel({
   courses,
   onChange,
   onNotify,
+  initialActiveCourseId = null,
+  onBack,
+  onPassCourseExam,
 }: ElearningClassroomPanelProps) {
   const { currentUser, role } = useLayout();
   const canManage = role === "admin" || role === "manager";
 
-  const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
+  const [activeCourseId, setActiveCourseId] = useState<string | null>(initialActiveCourseId);
   const [editingCourse, setEditingCourse] = useState<ElearningCourseCardItem | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -77,6 +88,37 @@ export function ElearningClassroomPanel({
   const [retakeCounter, setRetakeCounter] = useState<Record<string, number>>({});
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [examResult, setExamResult] = useState<{ score: number; passed: boolean } | null>(null);
+  const [qaList, setQaList] = useState<
+    Array<{
+      id: string;
+      chapterId: string;
+      sender: string;
+      role: string;
+      question: string;
+      answer?: string;
+      createdAt: string;
+    }>
+  >([
+    {
+      id: "qa-1",
+      chapterId: "ai-ch-1",
+      sender: "คุณสมชาย มุ่งมั่น",
+      role: "HR Officer",
+      question: "การระบุ Format แบบ Markdown Table สามารถให้ AI เพิ่มสูตรคำนวณ Excel ได้ด้วยไหมครับ?",
+      answer: "ได้แน่นอนครับ โดยระบุในส่วน Task & Format ว่า 'แสดงสูตร Excel ที่ใช้คำนวณในคอลัมน์สุดท้าย' AI จะเขียนสูตรให้พร้อมใช้งานครับ",
+      createdAt: "2 ชั่วโมงที่แล้ว",
+    },
+    {
+      id: "qa-2",
+      chapterId: "ai-ch-1",
+      sender: "คุณกัญญา รัตนกูล",
+      role: "Training Specialist",
+      question: "หาก Prompt ยาวเกินไปจะมีผลต่อความแม่นยำของคำตอบไหมคะ?",
+      answer: "หากบริบทเยอะแต่มีโครงสร้าง 4 ส่วนที่ชัดเจน ความแม่นยำจะสูงขึ้นครับ แต่ควรหลีกเลี่ยงข้อมูลที่ไม่เกี่ยวข้องกับเป้าหมาย",
+      createdAt: "1 วันที่แล้ว",
+    },
+  ]);
+  const [newQuestionText, setNewQuestionText] = useState("");
 
   const categoryOptions = useMemo(() => {
     const cats = Array.from(new Set(courses.map((c) => c.category)));
@@ -227,8 +269,8 @@ export function ElearningClassroomPanel({
                 ...c,
                 myRecord: {
                   status: "completed",
-                  completedDate: "วันนี้",
-                  expiryDate: "1 ปีถัดไป",
+                  completedDate: formatCurrentThaiDate(),
+                  expiryDate: formatCurrentThaiDate(1),
                   score,
                   passed,
                 },
@@ -236,6 +278,10 @@ export function ElearningClassroomPanel({
             : c
         )
       );
+
+      if (passed && onPassCourseExam) {
+        onPassCourseExam(activeCourse.name, score);
+      }
 
       onNotify(
         passed
@@ -252,7 +298,10 @@ export function ElearningClassroomPanel({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setActiveCourseId(null)}
+                onClick={() => {
+                  setActiveCourseId(null);
+                  onBack?.();
+                }}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#334155] transition-colors hover:border-[#BFDBFE] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -547,6 +596,98 @@ export function ElearningClassroomPanel({
                         </span>
                       </div>
                     </label>
+
+                    {/* Q&A / Ask Instructor Box (ช่องถามคำถามและข้อสงสัยกับวิทยากร) */}
+                    <div className="space-y-3.5 rounded-2xl border border-[#CBD5E1] bg-white p-4 sm:p-5 shadow-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
+                        <div className="flex items-center gap-2">
+                          <MessageSquare className="h-4 w-4 text-[#2563EB]" />
+                          <h5 className="text-xs font-bold text-[#0F172A] sm:text-sm">
+                            ช่องถาม-ตอบและข้อสงสัยกับวิทยากร (Q&A with Instructor)
+                          </h5>
+                        </div>
+                        <span className="text-[11px] text-[#64748B]">
+                          วิทยากรผู้สอน: <strong className="text-[#0F172A]">{curriculum.instructor}</strong>
+                        </span>
+                      </div>
+
+                      {/* Input Question Area */}
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          value={newQuestionText}
+                          onChange={(e) => setNewQuestionText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && newQuestionText.trim()) {
+                              const newQ = {
+                                id: `qa-${Date.now()}`,
+                                chapterId: chapter.id,
+                                sender: currentUser.name,
+                                role: currentUser.position,
+                                question: newQuestionText.trim(),
+                                createdAt: "เมื่อสักครู่",
+                              };
+                              setQaList((prev) => [newQ, ...prev]);
+                              setNewQuestionText("");
+                              onNotify("ส่งข้อซักถามถึงวิทยากรเรียบร้อยแล้ว วิทยากรจะตอบกลับผ่านระบบ");
+                            }
+                          }}
+                          placeholder="พิมพ์ข้อสงสัยหรือคำถามที่ต้องการถามวิทยากรเกี่ยวกับบทเรียนนี้..."
+                          className="flex-1 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                        />
+                        <Button
+                          size="sm"
+                          disabled={!newQuestionText.trim()}
+                          leftIcon={<Send className="h-3.5 w-3.5" />}
+                          onClick={() => {
+                            if (!newQuestionText.trim()) return;
+                            const newQ = {
+                              id: `qa-${Date.now()}`,
+                              chapterId: chapter.id,
+                              sender: currentUser.name,
+                              role: currentUser.position,
+                              question: newQuestionText.trim(),
+                              createdAt: "เมื่อสักครู่",
+                            };
+                            setQaList((prev) => [newQ, ...prev]);
+                            setNewQuestionText("");
+                            onNotify("ส่งข้อซักถามถึงวิทยากรเรียบร้อยแล้ว วิทยากรจะตอบกลับผ่านระบบ");
+                          }}
+                        >
+                          ส่งคำถาม
+                        </Button>
+                      </div>
+
+                      {/* Recent Q&A Feed */}
+                      <div className="space-y-2.5 pt-1">
+                        {qaList.map((item) => (
+                          <div
+                            key={item.id}
+                            className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-xs space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between text-[11px] text-[#64748B]">
+                              <span className="font-semibold text-[#0F172A]">
+                                👤 {item.sender} ({item.role})
+                              </span>
+                              <span>{item.createdAt}</span>
+                            </div>
+                            <p className="font-medium text-[#1E293B]">❓ {item.question}</p>
+                            {item.answer ? (
+                              <div className="rounded-lg bg-blue-50/80 border border-blue-100 p-2.5 text-[#1E3A8A] text-[11px] space-y-0.5">
+                                <span className="font-bold block text-[#2563EB]">
+                                  💬 คำตอบจากวิทยากร ({curriculum.instructor.split(" ")[0]}):
+                                </span>
+                                <p className="leading-relaxed">{item.answer}</p>
+                              </div>
+                            ) : (
+                              <span className="inline-block rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                ⏳ รอวิทยากรตอบกลับ
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-4">
                       {stage.index > 0 ? (

@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FolderOpen } from "lucide-react";
+import { Download, Eye, FolderOpen } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
+  Modal,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -26,17 +28,31 @@ interface CertificateReportPanelProps {
 
 export function CertificateReportPanel({ rows, onNotify }: CertificateReportPanelProps) {
   const [search, setSearch] = useState("");
+  const [alertFilter, setAlertFilter] = useState<"all" | "expiring" | "expired">("all");
+  const [viewing, setViewing] = useState<CertificateReportRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
+    return rows.filter((r) => {
+      if (alertFilter === "expiring" && r.expiringCount <= 0) return false;
+      if (alertFilter === "expired" && r.expiredCount <= 0) return false;
+      if (!q) return true;
+      return (
         r.certCode.toLowerCase().includes(q) ||
         r.categoryName.toLowerCase().includes(q) ||
         r.source.toLowerCase().includes(q)
-    );
-  }, [rows, search]);
+      );
+    });
+  }, [rows, search, alertFilter]);
+
+  const totals = useMemo(() => {
+    return {
+      issuedCount: filtered.reduce((s, r) => s + r.issuedCount, 0),
+      validCount: filtered.reduce((s, r) => s + r.validCount, 0),
+      expiringCount: filtered.reduce((s, r) => s + r.expiringCount, 0),
+      expiredCount: filtered.reduce((s, r) => s + r.expiredCount, 0),
+    };
+  }, [filtered]);
 
   const handleExport = () => {
     downloadCsv(
@@ -58,12 +74,24 @@ export function CertificateReportPanel({ rows, onNotify }: CertificateReportPane
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="ค้นหาชื่อกลุ่มใบประกาศนียบัตร หรือแหล่งที่มา..."
-          className="w-full sm:w-80"
-        />
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="ค้นหาชื่อกลุ่มใบประกาศนียบัตร หรือแหล่งที่มา..."
+            className="w-full sm:w-72"
+          />
+          <Select
+            value={alertFilter}
+            onChange={(v) => setAlertFilter(v as "all" | "expiring" | "expired")}
+            options={[
+              { value: "all", label: "สถานะอายุ: ทั้งหมด" },
+              { value: "expiring", label: "มีรายการใกล้หมดอายุ" },
+              { value: "expired", label: "มีรายการหมดอายุแล้ว" },
+            ]}
+            className="w-48"
+          />
+        </div>
         <Tooltip content="ดาวน์โหลดรายงานสรุปใบประกาศนียบัตรและใบรับรองเป็นไฟล์ CSV">
           <Button
             variant="outline"
@@ -92,6 +120,7 @@ export function CertificateReportPanel({ rows, onNotify }: CertificateReportPane
                 <TableHead className="w-[12%] text-center">ใช้งานได้</TableHead>
                 <TableHead className="w-[12%] text-center">ใกล้หมดอายุ</TableHead>
                 <TableHead className="w-[12%] text-center">หมดอายุแล้ว</TableHead>
+                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,12 +173,74 @@ export function CertificateReportPanel({ rows, onNotify }: CertificateReportPane
                       </Badge>
                     </Tooltip>
                   </TableCell>
+                  <TableCell className="text-center">
+                    <Tooltip content="ดูรายละเอียดกลุ่มใบรับรอง">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(row)}
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                    </Tooltip>
+                  </TableCell>
                 </TableRow>
               ))}
+              <TableRow className="bg-[#F8FAFC] font-semibold hover:bg-[#F8FAFC]">
+                <TableCell colSpan={2} className="text-xs font-bold text-[#1E293B]">
+                  รวมทั้งหมด ({filtered.length} กลุ่ม)
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#1E293B]">
+                  {totals.issuedCount} ใบ
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-emerald-700">
+                  {totals.validCount} ใบ
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-amber-700">
+                  {totals.expiringCount} ใบ
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#DC2626]">
+                  {totals.expiredCount} ใบ
+                </TableCell>
+                <TableCell />
+              </TableRow>
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={`สรุปใบรับรอง — ${viewing?.categoryName ?? ""}`}
+        description={viewing ? `${viewing.certCode} • แหล่งที่มา: ${viewing.source}` : undefined}
+        footer={
+          <Button variant="outline" onClick={() => setViewing(null)}>
+            ปิดหน้าต่าง
+          </Button>
+        }
+      >
+        {viewing && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-center">
+              <p className="text-[11px] text-[#64748B]">ออกแล้วทั้งหมด</p>
+              <p className="mt-1 text-lg font-bold text-[#1E293B]">{viewing.issuedCount}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#ECFAF5] p-3 text-center">
+              <p className="text-[11px] text-[#1CA388]">ใช้งานได้</p>
+              <p className="mt-1 text-lg font-bold text-[#1CA388]">{viewing.validCount}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#FEF9EC] p-3 text-center">
+              <p className="text-[11px] text-[#C68A12]">ใกล้หมดอายุ</p>
+              <p className="mt-1 text-lg font-bold text-[#C68A12]">{viewing.expiringCount}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#FEF2F2] p-3 text-center">
+              <p className="text-[11px] text-[#DC2626]">หมดอายุแล้ว</p>
+              <p className="mt-1 text-lg font-bold text-[#DC2626]">{viewing.expiredCount}</p>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

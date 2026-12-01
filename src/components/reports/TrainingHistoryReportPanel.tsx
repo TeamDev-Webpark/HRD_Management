@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FolderOpen } from "lucide-react";
+import { Download, Eye, FolderOpen } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
+  Modal,
   SearchBar,
   Select,
   Table,
@@ -43,6 +44,7 @@ export function TrainingHistoryReportPanel({
 }: TrainingHistoryReportPanelProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | HoursComplianceStatus>("all");
+  const [viewing, setViewing] = useState<TrainingHistoryReportRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -124,8 +126,9 @@ export function TrainingHistoryReportPanel({
                 <TableHead className="w-[24%]">รหัส / พนักงาน</TableHead>
                 <TableHead className="w-[11%] text-center">หลักสูตร</TableHead>
                 <TableHead className="w-[21%]">ชั่วโมงอบรมสะสม vs เป้าหมาย</TableHead>
-                <TableHead className="w-[30%]">หลักสูตรล่าสุดที่เข้าอบรม</TableHead>
+                <TableHead className="w-[26%]">หลักสูตรล่าสุดที่เข้าอบรม</TableHead>
                 <TableHead className="w-[14%] text-center">สถานะ</TableHead>
+                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -192,13 +195,71 @@ export function TrainingHistoryReportPanel({
                         </Badge>
                       </Tooltip>
                     </TableCell>
+                    <TableCell className="text-center">
+                      <Tooltip content="ดูรายละเอียดประวัติการอบรมรายบุคคล">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(row)}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </Tooltip>
+                    </TableCell>
                   </TableRow>
                 );
               })}
+              <TableRow className="bg-[#F8FAFC] font-semibold hover:bg-[#F8FAFC]">
+                <TableCell className="text-xs font-bold text-[#1E293B]">
+                  รวมทั้งหมด ({filtered.length} คน)
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#1E293B]">
+                  {filtered.reduce((s, r) => s + r.totalCourses, 0)} คอร์ส
+                </TableCell>
+                <TableCell className="text-xs font-bold text-[#2563EB]">
+                  {filtered.reduce((s, r) => s + r.totalHours, 0)} / {filtered.reduce((s, r) => s + r.targetHours, 0)} ชม.
+                </TableCell>
+                <TableCell colSpan={3} />
+              </TableRow>
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={`ประวัติการอบรม — ${viewing?.employeeName ?? ""}`}
+        description={viewing ? `${viewing.employeeCode} • ${viewing.position} (${viewing.department})` : undefined}
+        footer={
+          <Button variant="outline" onClick={() => setViewing(null)}>
+            ปิดหน้าต่าง
+          </Button>
+        }
+      >
+        {viewing && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3">
+                <p className="text-[11px] text-[#64748B]">หลักสูตรที่เข้าอบรม</p>
+                <p className="mt-1 text-lg font-bold text-[#1E293B]">{viewing.totalCourses} คอร์ส</p>
+              </div>
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#EFF6FF] p-3">
+                <p className="text-[11px] text-[#2563EB]">ชั่วโมงสะสม</p>
+                <p className="mt-1 text-lg font-bold text-[#2563EB]">{viewing.totalHours} ชม.</p>
+              </div>
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#ECFAF5] p-3">
+                <p className="text-[11px] text-[#1CA388]">เป้าหมายประจำปี</p>
+                <p className="mt-1 text-lg font-bold text-[#1CA388]">{viewing.targetHours} ชม.</p>
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3.5 text-xs">
+              <p className="font-semibold text-[#1E293B]">หลักสูตรล่าสุด: {viewing.lastCourse}</p>
+              <p className="mt-1 text-[#64748B]">วันที่อบรมล่าสุด: {viewing.lastAttendedDate}</p>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

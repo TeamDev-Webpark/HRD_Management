@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePersistentState } from "@/utils/usePersistentState";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -98,16 +99,19 @@ export function CompetencyWorkspace() {
   const activeTab: CompetencyTabKey =
     tabParam && VALID_TABS.includes(tabParam) ? tabParam : "dictionary";
 
-  const [dictionary, setDictionary] = useState<CompetencyDictItem[]>(INITIAL_COMPETENCY_DICTIONARY);
-  const [positions, setPositions] = useState<PositionCompetencyItem[]>(
+  const [dictionary, setDictionary] = usePersistentState<CompetencyDictItem[]>("hrd_cmp_dict_v1", INITIAL_COMPETENCY_DICTIONARY);
+  const [positions, setPositions] = usePersistentState<PositionCompetencyItem[]>(
+    "hrd_cmp_pos_v1",
     INITIAL_POSITION_COMPETENCIES
   );
-  const [assessments, setAssessments] = useState<CompetencyAssessmentItem[]>(
+  const [assessments, setAssessments] = usePersistentState<CompetencyAssessmentItem[]>(
+    "hrd_cmp_assess_v1",
     INITIAL_COMPETENCY_ASSESSMENTS
   );
-  const [skillMatrix, setSkillMatrix] = useState<SkillMatrixRow[]>(INITIAL_SKILL_MATRIX);
-  const [skillGaps, setSkillGaps] = useState<SkillGapItem[]>(INITIAL_SKILL_GAPS);
-  const [certifications, setCertifications] = useState<SkillCertificationItem[]>(
+  const [skillMatrix, setSkillMatrix] = usePersistentState<SkillMatrixRow[]>("hrd_cmp_matrix_v1", INITIAL_SKILL_MATRIX);
+  const [skillGaps, setSkillGaps] = usePersistentState<SkillGapItem[]>("hrd_cmp_gaps_v1", INITIAL_SKILL_GAPS);
+  const [certifications, setCertifications] = usePersistentState<SkillCertificationItem[]>(
+    "hrd_cmp_certs_v1",
     INITIAL_SKILL_CERTIFICATIONS
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -373,6 +377,59 @@ export function CompetencyWorkspace() {
         <p className="text-sm text-[#64748B]">{meta.subtitle}</p>
       </div>
 
+      {/* Sleek Minimal Workflow Explainer */}
+      <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-2xs">
+        <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3 mb-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#2563EB] text-white text-[11px] font-bold">
+              i
+            </span>
+            <span className="text-xs font-bold text-[#0F172A]">
+              กระบวนการจัดการสมรรถนะ (Competency Workflow)
+            </span>
+          </div>
+          <span className="text-[11px] text-[#64748B]">3 ขั้นตอนเชื่อมต่ออัตโนมัติ</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="flex items-start gap-3 rounded-lg bg-[#F8FAFC] p-3 border border-[#F1F5F9]">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#475569]">
+              1
+            </span>
+            <div>
+              <p className="text-xs font-bold text-[#0F172A]">คลังสมรรถนะ</p>
+              <p className="text-[11px] text-[#64748B] mt-0.5 leading-relaxed">
+                กำหนดเกณฑ์พฤติกรรม Level 1–5 และหลักสูตรอบรมที่รองรับ
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-lg bg-[#F8FAFC] p-3 border border-[#F1F5F9]">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#475569]">
+              2
+            </span>
+            <div>
+              <p className="text-xs font-bold text-[#0F172A]">สมรรถนะประจำตำแหน่ง</p>
+              <p className="text-[11px] text-[#64748B] mt-0.5 leading-relaxed">
+                กำหนดระดับเป้าหมาย (Target Level) และน้ำหนักความสำคัญของตำแหน่ง
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-lg bg-[#F8FAFC] p-3 border border-[#F1F5F9]">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#475569]">
+              3
+            </span>
+            <div>
+              <p className="text-xs font-bold text-[#0F172A]">ประเมินผลและพัฒนา</p>
+              <p className="text-[11px] text-[#64748B] mt-0.5 leading-relaxed">
+                วัดผลจริง วิเคราะห์ Gap และส่งคอร์ส LMS เข้าแผนพัฒนา IDP
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Context-Aware 4 White KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((kpi) => (
@@ -426,6 +483,7 @@ export function CompetencyWorkspace() {
         {activeTab === "assessments" && (
           <CompetencyAssessmentPanel
             items={assessments}
+            dictionary={dictionary}
             onChange={setAssessments}
             onNotify={notify}
           />
@@ -447,6 +505,7 @@ export function CompetencyWorkspace() {
         {activeTab === "certifications" && (
           <SkillCertificationPanel
             items={certifications}
+            dictionary={dictionary}
             onChange={setCertifications}
             onNotify={notify}
           />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Plus, RotateCcw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -25,48 +25,120 @@ interface ScoringCriteriaPanelProps {
 }
 
 export function ScoringCriteriaPanel({ items, onChange, onNotify }: ScoringCriteriaPanelProps) {
+  const [initialSnapshot] = useState<ScoringCriterion[]>(() => items);
+  const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ScoringCriterion | null>(null);
+  const [grade, setGrade] = useState("");
   const [label, setLabel] = useState("");
   const [minScore, setMinScore] = useState("");
   const [maxScore, setMaxScore] = useState("");
   const [desc, setDesc] = useState("");
+  const [color, setColor] = useState("#2563EB");
+  const [formError, setFormError] = useState("");
+
+  const openCreate = () => {
+    setEditing(null);
+    setGrade("");
+    setLabel("");
+    setMinScore("0.00");
+    setMaxScore("1.99");
+    setDesc("");
+    setColor("#64748B");
+    setFormError("");
+    setModalOpen(true);
+  };
 
   const openEdit = (item: ScoringCriterion) => {
     setEditing(item);
+    setGrade(item.grade);
     setLabel(item.label);
     setMinScore(String(item.minScore));
     setMaxScore(String(item.maxScore));
     setDesc(item.description);
+    setColor(item.color);
+    setFormError("");
+    setModalOpen(true);
   };
 
   const handleSave = () => {
-    if (!editing) return;
-    onChange(
-      items.map((item) =>
-        item.id === editing.id
-          ? {
-              ...item,
-              label: label.trim() || item.label,
-              minScore: Number(minScore) || 0,
-              maxScore: Number(maxScore) || 5,
-              description: desc.trim(),
-            }
-          : item
-      )
-    );
-    onNotify(`อัปเดตเกณฑ์เกรด ${editing.grade} เรียบร้อยแล้ว`);
-    setEditing(null);
+    const min = Number(minScore);
+    const max = Number(maxScore);
+    if (!grade.trim() || !label.trim()) {
+      setFormError("กรุณากรอกรหัสเกรดและชื่อระดับผลงานให้ครบถ้วน");
+      return;
+    }
+    if (Number.isNaN(min) || Number.isNaN(max) || min < 0 || max > 5 || min >= max) {
+      setFormError("ช่วงคะแนนต้องอยู่ระหว่าง 0.00 ถึง 5.00 และคะแนนต่ำสุดต้องน้อยกว่าคะแนนสูงสุด");
+      return;
+    }
+
+    if (editing) {
+      onChange(
+        items.map((item) =>
+          item.id === editing.id
+            ? {
+                ...item,
+                grade: grade.trim(),
+                label: label.trim(),
+                minScore: min,
+                maxScore: max,
+                description: desc.trim(),
+                color,
+              }
+            : item
+        )
+      );
+      onNotify(`อัปเดตเกณฑ์เกรด ${grade.trim()} เรียบร้อยแล้ว`);
+    } else {
+      const created: ScoringCriterion = {
+        id: `SC-${Date.now()}`,
+        grade: grade.trim(),
+        label: label.trim(),
+        minScore: min,
+        maxScore: max,
+        description: desc.trim() || "เกณฑ์การประเมินเพิ่มเติม",
+        color,
+        active: true,
+      };
+      onChange([...items, created]);
+      onNotify(`เพิ่มเกณฑ์เกรด ${created.grade} เรียบร้อยแล้ว`);
+    }
+    setModalOpen(false);
+  };
+
+  const handleReset = () => {
+    onChange(initialSnapshot);
+    onNotify("คืนค่าเกณฑ์การให้คะแนนเป็นค่ามาตรฐานเรียบร้อยแล้ว");
   };
 
   return (
     <div className="space-y-4">
-      <div>
-        <h3 className="text-base font-bold text-[#1E293B]">
-          เกณฑ์การให้คะแนนผลการปฏิบัติงาน (Scoring Criteria)
-        </h3>
-        <p className="mt-0.5 text-xs text-[#94A3B8]">
-          กำหนดช่วงคะแนนมาตรฐาน (เต็ม 5.00) สำหรับคำนวณเกรดและเชื่อมโยงกับ Calibration / 9-Box Grid
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="text-base font-bold text-[#1E293B]">
+            เกณฑ์การให้คะแนนผลการปฏิบัติงาน (Scoring Criteria)
+          </h3>
+          <p className="mt-0.5 text-xs text-[#94A3B8]">
+            กำหนดช่วงคะแนนมาตรฐาน (เต็ม 5.00) สำหรับคำนวณเกรดและเชื่อมโยงกับ Calibration / 9-Box Grid
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+            onClick={handleReset}
+          >
+            คืนค่ามาตรฐาน
+          </Button>
+          <Button
+            size="sm"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={openCreate}
+          >
+            เพิ่มเกณฑ์คะแนน
+          </Button>
+        </div>
       </div>
 
       <TableContainer className="rounded-xl border border-[#EEF2F6]">
@@ -119,12 +191,12 @@ export function ScoringCriteriaPanel({ items, onChange, onNotify }: ScoringCrite
       </TableContainer>
 
       <Modal
-        open={Boolean(editing)}
-        onClose={() => setEditing(null)}
-        title={`แก้ไขเกณฑ์คะแนน — เกรด ${editing?.grade ?? ""}`}
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? `แก้ไขเกณฑ์คะแนน — เกรด ${editing.grade}` : "เพิ่มเกณฑ์คะแนนใหม่"}
         footer={
           <>
-            <Button variant="outline" onClick={() => setEditing(null)}>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
               ยกเลิก
             </Button>
             <Button onClick={handleSave}>บันทึกเกณฑ์คะแนน</Button>
@@ -132,19 +204,40 @@ export function ScoringCriteriaPanel({ items, onChange, onNotify }: ScoringCrite
         }
       >
         <div className="space-y-4">
-          <Input label="ชื่อระดับผลงาน" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="รหัสเกรด"
+              required
+              placeholder="เช่น S, A+, D"
+              value={grade}
+              onChange={(e) => setGrade(e.target.value)}
+            />
+            <Input
+              label="ชื่อระดับผลงาน"
+              required
+              placeholder="เช่น ดีเยี่ยม"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="คะแนนต่ำสุด"
+              required
               type="number"
               step="0.01"
+              min={0}
+              max={5}
               value={minScore}
               onChange={(e) => setMinScore(e.target.value)}
             />
             <Input
               label="คะแนนสูงสุด"
+              required
               type="number"
               step="0.01"
+              min={0}
+              max={5}
               value={maxScore}
               onChange={(e) => setMaxScore(e.target.value)}
             />
@@ -154,6 +247,11 @@ export function ScoringCriteriaPanel({ items, onChange, onNotify }: ScoringCrite
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
           />
+          {formError && (
+            <p className="rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#DC2626]">
+              {formError}
+            </p>
+          )}
         </div>
       </Modal>
     </div>

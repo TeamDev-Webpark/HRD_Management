@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   FileText,
+  HelpCircle,
   Maximize2,
   Pause,
   Play,
@@ -239,6 +240,18 @@ export function LessonVideoPlayer({
       videoRef.current.play().catch(() => {});
     }
     setPlaying(true);
+  };
+
+  const jumpToCheckpoint = (cp: VideoCheckpoint) => {
+    setCurrentSec(cp.timeSec);
+    maxWatchedSecRef.current = Math.max(maxWatchedSecRef.current, cp.timeSec);
+    if (isDirectVideo && videoRef.current) {
+      videoRef.current.currentTime = cp.timeSec;
+      videoRef.current.pause();
+    }
+    setPlaying(false);
+    setActiveCheckpoint(cp);
+    setSelectedChoice(checkpointResults[cp.id]?.choice ?? null);
   };
 
   const togglePlayPause = () => {
@@ -484,20 +497,25 @@ export function LessonVideoPlayer({
             const leftPct = Math.min(97, Math.max(3, (cp.timeSec / effectiveDuration) * 100));
             const isAnswered = answeredCheckpointIds.has(cp.id);
             return (
-              <div
+              <button
                 key={cp.id}
+                type="button"
                 style={{ left: `${leftPct}%` }}
-                title={`จุดถามคำถาม: นาทีที่ ${formatMmSs(cp.timeSec)} (${isAnswered ? "ตอบแล้ว" : "รอตอบ"})`}
-                className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                title={`ช่วงคั่นเพื่อถาม: นาทีที่ ${formatMmSs(cp.timeSec)} (${isAnswered ? "ตอบแล้ว" : "คลิกเพื่อตอบคำถาม"})`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  jumpToCheckpoint(cp);
+                }}
+                className="group absolute top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 cursor-pointer p-0.5"
               >
                 <span
-                  className={`flex h-4 w-4 items-center justify-center rounded-full border-2 border-white text-[9px] font-bold shadow-md ${
-                    isAnswered ? "bg-[#22B89A] text-white" : "bg-[#F5B73B] text-slate-900"
+                  className={`flex h-4 w-4 items-center justify-center rounded-full border-2 border-white text-[9px] font-bold shadow-md transition-transform group-hover:scale-125 ${
+                    isAnswered ? "bg-[#22B89A] text-white" : "bg-[#F5B73B] text-slate-900 animate-pulse"
                   }`}
                 >
                   {isAnswered ? "✓" : "?"}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -611,6 +629,44 @@ export function LessonVideoPlayer({
           </div>
         </div>
       </div>
+
+      {/* Interactive Checkpoint Questions Quick-Bar */}
+      {checkpoints.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs">
+          <div className="flex items-center gap-2 text-amber-900">
+            <HelpCircle className="h-4 w-4 text-amber-600 shrink-0" />
+            <div>
+              <span className="font-bold">ช่วงคั่นเพื่อถามคำถามประจำบทเรียน ({checkpoints.length} จุด): </span>
+              <span className="text-amber-800">
+                วิดีโอจะหยุดและเด้งถามอัตโนมัติ หรือคลิกจุดเวลาเพื่อตอบได้ทันที
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {checkpoints.map((cp, idx) => {
+              const isAnswered = answeredCheckpointIds.has(cp.id);
+              const isCorrect = checkpointResults[cp.id]?.isCorrect;
+              return (
+                <button
+                  key={cp.id}
+                  type="button"
+                  onClick={() => jumpToCheckpoint(cp)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
+                    isAnswered
+                      ? isCorrect
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200"
+                        : "bg-red-100 text-red-800 border border-red-300 hover:bg-red-200"
+                      : "bg-amber-500 text-white hover:bg-amber-600 shadow-xs"
+                  }`}
+                >
+                  <span>ช่วงคั่นที่ {idx + 1} ({formatMmSs(cp.timeSec)})</span>
+                  <span>{isAnswered ? (isCorrect ? "✓ ผ่าน" : "✗ ผิด") : "❓ รอถาม"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Collapsible Handout Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">

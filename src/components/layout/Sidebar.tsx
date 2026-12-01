@@ -136,8 +136,24 @@ function SidebarNavList({
                 allowedChildren && allowedChildren.length === 1
                   ? allowedChildren[0].href
                   : item.href;
-              const isCurrentRoute =
-                pathname === item.href || (item.href === "/dashboard" && pathname === "/");
+              const isCurrentRoute = (() => {
+                if (item.href.includes("?")) {
+                  const [itemPath, itemQuery] = item.href.split("?");
+                  if (pathname !== itemPath) return false;
+                  const urlParams = new URLSearchParams(itemQuery);
+                  const itemTab = urlParams.get("tab");
+                  if (itemTab) {
+                    const currentTab =
+                      activeTabParam || (itemPath === "/ess" ? "overview" : "");
+                    return currentTab === itemTab;
+                  }
+                  return true;
+                }
+                return (
+                  pathname === item.href ||
+                  (item.href === "/dashboard" && pathname === "/")
+                );
+              })();
               const isExpanded = expandedId === item.id;
 
               if (hasChildren && !collapsed) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FolderOpen, Pencil, Plus, Trash2 } from "lucide-react";
+import { FolderOpen, Info, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -281,14 +281,27 @@ export function EvaluationTemplatePanel({
         }
       >
         <div className="space-y-4">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#475569] flex items-start gap-2">
+            <Info className="h-4 w-4 shrink-0 text-[#2563EB] mt-0.5" />
+            <p className="leading-relaxed">
+              แบบฟอร์มประเมินมาตรฐานสำหรับกลุ่มตำแหน่ง กำหนดสัดส่วนคะแนนระหว่างผลงาน (KPI), พฤติกรรม (Competency) และการประเมินรอบทิศ (360° Feedback) โดยผลรวมต้องครบ 100%
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input label="รหัสแบบฟอร์ม" value={code} onChange={(e) => setCode(e.target.value)} />
+            <Input
+              label="รหัสแบบฟอร์ม"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              helperText="เช่น TPL-SWE-01"
+            />
             <div className="sm:col-span-2">
               <Input
                 label="ชื่อแบบฟอร์มประเมิน"
                 placeholder="เช่น แบบประเมินทีมพัฒนาซอฟต์แวร์"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                helperText="ชื่อแบบฟอร์มที่สะท้อนสายงานหรือกลุ่มวิชาชีพ"
                 required
               />
             </div>
@@ -297,32 +310,41 @@ export function EvaluationTemplatePanel({
             label="กลุ่มเป้าหมาย / ระดับตำแหน่ง (HRM)"
             value={targetGroup}
             onChange={(e) => setTargetGroup(e.target.value)}
+            helperText="กลุ่มตำแหน่งที่ใช้แบบฟอร์มนี้ เช่น วิศวกรซอฟต์แวร์ (JG-04 ถึง JG-06)"
           />
-          <div className="grid grid-cols-3 gap-3">
-            <Input
-              label="น้ำหนัก KPI (%)"
-              type="number"
-              min={0}
-              max={100}
-              value={kpiWeight}
-              onChange={(e) => setKpiWeight(e.target.value)}
-            />
-            <Input
-              label="Competency (%)"
-              type="number"
-              min={0}
-              max={100}
-              value={compWeight}
-              onChange={(e) => setCompWeight(e.target.value)}
-            />
-            <Input
-              label="360° Feedback (%)"
-              type="number"
-              min={0}
-              max={100}
-              value={fbWeight}
-              onChange={(e) => setFbWeight(e.target.value)}
-            />
+          <div>
+            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
+              สัดส่วนคะแนนประเมิน (ต้องรวมได้ 100%)
+            </label>
+            <div className="grid grid-cols-3 gap-3">
+              <Input
+                label="น้ำหนัก KPI (%)"
+                type="number"
+                min={0}
+                max={100}
+                value={kpiWeight}
+                onChange={(e) => setKpiWeight(e.target.value)}
+                helperText="เป้าหมายเชิงผลงาน"
+              />
+              <Input
+                label="Competency (%)"
+                type="number"
+                min={0}
+                max={100}
+                value={compWeight}
+                onChange={(e) => setCompWeight(e.target.value)}
+                helperText="สมรรถนะพฤติกรรม"
+              />
+              <Input
+                label="360° Feedback (%)"
+                type="number"
+                min={0}
+                max={100}
+                value={fbWeight}
+                onChange={(e) => setFbWeight(e.target.value)}
+                helperText="ประเมินรอบทิศทาง"
+              />
+            </div>
           </div>
           <div
             className={`rounded-xl px-3.5 py-2.5 text-xs font-medium ${
@@ -335,9 +357,11 @@ export function EvaluationTemplatePanel({
             {isWeightValid ? "✓ ครบ 100% พร้อมบันทึก" : "(ต้องรวมกันให้เท่ากับ 100% พอดี)"}
           </div>
           <Input
-            label="คำอธิบายการใช้งาน"
+            label="คำอธิบายและแนวทางการประเมิน"
+            placeholder="เช่น แบบประเมินเน้นคุณภาพของระบบ การส่งมอบตรงเวลา และการทำงานร่วมกันเป็นทีม"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            helperText="ข้อความชี้แจงที่จะแสดงให้พนักงานและหัวหน้างานอ่านก่อนเริ่มประเมิน"
           />
         </div>
       </Modal>

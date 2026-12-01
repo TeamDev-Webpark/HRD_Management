@@ -261,23 +261,44 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
             <Table>
               <TableHeader className="bg-[#F8FAFC]">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead>รหัส / ชื่อหลักสูตร</TableHead>
+                  <TableHead className="pl-5">รหัส / ชื่อหลักสูตร</TableHead>
                   <TableHead className="w-32 text-center">ประเภท</TableHead>
-                  <TableHead className="w-44">หมวดหมู่</TableHead>
+                  <TableHead className="w-40">หมวดหมู่</TableHead>
                   <TableHead className="w-36 pr-6 text-right">ชั่วโมง / งบต่อรุ่น</TableHead>
-                  <TableHead className="w-24 text-center">ใช้งาน</TableHead>
-                  <TableHead className="w-24 text-center">จัดการ</TableHead>
+                  <TableHead className="w-32 text-center">สถานะใช้งาน</TableHead>
+                  <TableHead className="w-36 text-center pr-5">จัดการ</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {paged.map((item) => (
-                  <TableRow key={item.id} className={!item.active ? "opacity-60" : ""}>
-                    <TableCell>
-                      <span className="rounded-md bg-[#F3F0FF] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#7C6CF6]">
-                        {item.code}
-                      </span>
-                      <p className="mt-1 font-semibold text-[#1E293B]">{item.title}</p>
-                      <p className="text-xs text-[#94A3B8]">{item.targetAudience}</p>
+                  <TableRow
+                    key={item.id}
+                    onClick={() => openEdit(item)}
+                    className="group cursor-pointer hover:bg-[#F8FAFC] transition-colors"
+                  >
+                    <TableCell className="pl-5 py-4">
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold shrink-0 mt-0.5 ${
+                            item.active
+                              ? "bg-[#EEF2FF] border-[#E0E7FF] text-[#4F46E5]"
+                              : "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+                          }`}
+                        >
+                          {item.code}
+                        </span>
+                        <div>
+                          <p className="font-semibold text-[#0F172A] group-hover:text-[#2563EB] group-hover:underline transition-colors flex items-center gap-1.5">
+                            <span>{item.title}</span>
+                            {!item.active && (
+                              <span className="rounded-md bg-[#FEF2F2] border border-[#FECACA] px-1.5 py-0.2 text-[10px] font-medium text-[#DC2626] no-underline inline-block">
+                                ปิดใช้งาน
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-[#64748B] mt-0.5">{item.targetAudience}</p>
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="text-center">
                       <Tooltip
@@ -289,60 +310,70 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
                         </Badge>
                       </Tooltip>
                     </TableCell>
-                    <TableCell className="text-xs text-[#64748B]">{item.category}</TableCell>
+                    <TableCell className="text-xs font-medium text-[#475569]">
+                      <span className="inline-block rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[#334155]">
+                        {item.category}
+                      </span>
+                    </TableCell>
                     <TableCell className="pr-6 text-right tabular-nums">
                       <Tooltip content={`ระยะเวลาเรียน ${item.durationHours} ชม. • งบประมาณต่อรุ่น ฿${item.costPerSession.toLocaleString()}`}>
                         <div className="inline-block cursor-help">
-                          <p className="font-semibold text-[#1E293B]">{item.durationHours} ชม.</p>
-                          <p className="text-xs text-[#94A3B8]">
-                            ฿{item.costPerSession.toLocaleString()}/รุ่น
+                          <p className="font-semibold text-[#0F172A]">{item.durationHours} ชม.</p>
+                          <p className="text-xs text-[#64748B]">
+                            ฿{item.costPerSession.toLocaleString()} / รุ่น
                           </p>
                         </div>
                       </Tooltip>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
                       <Tooltip
                         content={
                           item.active
-                            ? "เปิดใช้งาน (เลือกบรรจุลงแผนและเปิดรุ่นได้)"
-                            : "ปิดใช้งานชั่วคราว (ซ่อนจากการลงทะเบียนใหม่)"
+                            ? "สถานะ: เปิดใช้งาน (คลิกเพื่อปิดชั่วคราว)"
+                            : "สถานะ: ปิดใช้งาน (คลิกเพื่อเปิดใช้งาน)"
                         }
                       >
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={item.active}
-                          onClick={() => toggleActive(item.id)}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                            item.active ? "bg-[#22B89A]" : "bg-[#CBD5E1]"
-                          }`}
-                        >
-                          <span
-                            className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform ${
-                              item.active ? "translate-x-5.5" : "translate-x-1"
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={item.active}
+                            onClick={() => toggleActive(item.id)}
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shadow-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 ${
+                              item.active ? "bg-[#16A34A]" : "bg-[#94A3B8]"
                             }`}
-                          />
-                        </button>
+                          >
+                            <span
+                              className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-sm transition-transform ${
+                                item.active ? "translate-x-5.5" : "translate-x-1"
+                              }`}
+                            />
+                          </button>
+                          <span className={`text-[11px] font-semibold ${item.active ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
+                            {item.active ? "เปิด" : "ปิด"}
+                          </span>
+                        </div>
                       </Tooltip>
                     </TableCell>
-                    <TableCell className="text-center">
-                      <div className="inline-flex items-center gap-1">
+                    <TableCell className="text-center pr-5" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-1.5">
                         <Tooltip content="แก้ไขหลักสูตร">
                           <button
                             type="button"
                             onClick={() => openEdit(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB] cursor-pointer"
+                            className="flex h-8 items-center gap-1.5 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#1E293B] hover:border-[#2563EB] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-all cursor-pointer shadow-2xs"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-3.5 w-3.5 text-[#2563EB]" />
+                            <span>แก้ไข</span>
                           </button>
                         </Tooltip>
                         <Tooltip content="ลบหลักสูตร">
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-red-50 hover:text-[#DC2626] cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:text-[#DC2626] hover:bg-red-50 transition-all cursor-pointer shadow-2xs"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </Tooltip>
                       </div>
@@ -366,63 +397,93 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
             {paged.map((item) => (
               <div
                 key={item.id}
-                className={`flex flex-col justify-between rounded-2xl border border-[#EEF2F6] bg-white p-5 transition-all hover:border-[#BFDBFE] ${
-                  !item.active ? "opacity-65" : ""
-                }`}
+                onClick={() => openEdit(item)}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-all hover:border-[#2563EB] hover:shadow-md cursor-pointer"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#2563EB]">
+                    <span
+                      className={`rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${
+                        item.active
+                          ? "bg-[#EEF2FF] border-[#E0E7FF] text-[#4F46E5]"
+                          : "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+                      }`}
+                    >
                       {item.code}
                     </span>
-                    <Tooltip
-                      title={`ประเภท ${item.courseType}`}
-                      content={TYPE_BADGE[item.courseType].hint}
-                    >
-                      <Badge variant={TYPE_BADGE[item.courseType].variant} className="cursor-help">
-                        {item.courseType}
-                      </Badge>
-                    </Tooltip>
+                    <div className="flex items-center gap-1.5">
+                      {!item.active && (
+                        <span className="rounded-md bg-[#FEF2F2] border border-[#FECACA] px-1.5 py-0.5 text-[10px] font-medium text-[#DC2626]">
+                          ปิดใช้งาน
+                        </span>
+                      )}
+                      <Tooltip
+                        title={`ประเภท ${item.courseType}`}
+                        content={TYPE_BADGE[item.courseType].hint}
+                      >
+                        <Badge variant={TYPE_BADGE[item.courseType].variant} className="cursor-help">
+                          {item.courseType}
+                        </Badge>
+                      </Tooltip>
+                    </div>
                   </div>
-                  <h4 className="mt-2.5 text-[15px] font-bold text-[#1E293B]">{item.title}</h4>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#64748B]">{item.summary}</p>
+                  <h4 className="mt-2.5 text-[15px] font-bold text-[#0F172A] group-hover:text-[#2563EB] group-hover:underline transition-colors">
+                    {item.title}
+                  </h4>
+                  <p className="mt-1 line-clamp-2 text-xs text-[#64748B] leading-relaxed">{item.summary}</p>
                 </div>
 
                 <div className="mt-4 space-y-3 border-t border-[#F1F5F9] pt-3.5">
                   <div className="flex items-center justify-between text-xs text-[#64748B]">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-[#94A3B8]" />
+                    <span className="inline-flex items-center gap-1 font-medium">
+                      <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
                       {item.durationHours} ชม.
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5 text-[#94A3B8]" />
+                    <span className="inline-flex items-center gap-1 font-medium bg-[#F1F5F9] px-2 py-0.5 rounded-md text-[#334155]">
                       {item.category}
                     </span>
-                    <span className="font-semibold text-[#1E293B] tabular-nums">
+                    <span className="font-bold text-[#0F172A] tabular-nums">
                       ฿{item.costPerSession.toLocaleString()}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={item.active}
-                      onClick={() => toggleActive(item.id)}
-                      className={`relative inline-flex h-5.5 w-10 items-center rounded-full transition-colors cursor-pointer ${
-                        item.active ? "bg-[#22B89A]" : "bg-[#CBD5E1]"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
-                          item.active ? "translate-x-5" : "translate-x-1"
+                  <div className="flex items-center justify-between pt-1" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={item.active}
+                        onClick={() => toggleActive(item.id)}
+                        className={`relative inline-flex h-5.5 w-10 items-center rounded-full transition-colors cursor-pointer shadow-xs ${
+                          item.active ? "bg-[#16A34A]" : "bg-[#94A3B8]"
                         }`}
-                      />
-                    </button>
-                    <div className="flex items-center gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(item)}>
-                        แก้ไข
-                      </Button>
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                            item.active ? "translate-x-5" : "translate-x-1"
+                          }`}
+                        />
+                      </button>
+                      <span className={`text-[11px] font-semibold ${item.active ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
+                        {item.active ? "เปิดใช้งาน" : "ปิดชั่วคราว"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(item)}
+                        className="flex h-8 items-center gap-1 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#1E293B] hover:border-[#2563EB] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-all cursor-pointer shadow-2xs"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-[#2563EB]" />
+                        <span>แก้ไข</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(item)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:text-[#DC2626] hover:bg-red-50 transition-all cursor-pointer shadow-2xs"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -443,7 +504,9 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        size="lg"
         title={editingId ? "แก้ไขรายละเอียดหลักสูตร" : "เพิ่มหลักสูตรใหม่เข้าคลัง"}
+        description={editingId ? "แก้ไขข้อมูลหลักสูตรฝึกอบรม งบประมาณ และกลุ่มเป้าหมาย" : "กรอกข้อมูลเพื่อบรรจุหลักสูตรใหม่ลงในคลังฝึกอบรม"}
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)}>

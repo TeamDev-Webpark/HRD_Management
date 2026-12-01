@@ -12,6 +12,9 @@ import {
   Users,
 } from "lucide-react";
 import { Card, InfoHint, Tooltip } from "@/components/ui";
+import { formatCurrentThaiDate } from "@/utils/thaiDate";
+import { usePersistentState } from "@/utils/usePersistentState";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 import {
   HRD_MODULES_FOR_RBAC,
   INITIAL_RBAC_AUDIT_LOGS,
@@ -59,9 +62,15 @@ export function RbacWorkspace() {
   const tabParam = searchParams.get("tab") as RbacTabKey | null;
   const activeTab: RbacTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "roles";
 
-  const [roles, setRoles] = useState<RoleDefinition[]>(INITIAL_ROLES);
-  const [users, setUsers] = useState<UserRoleMappingItem[]>(INITIAL_USER_ROLE_MAPPINGS);
-  const [logs, setLogs] = useState<RbacAuditLogItem[]>(INITIAL_RBAC_AUDIT_LOGS);
+  const [roles, setRoles] = usePersistentState<RoleDefinition[]>("hrd_rbac_roles_v1", INITIAL_ROLES);
+  const [users, setUsers] = usePersistentState<UserRoleMappingItem[]>(
+    "hrd_rbac_users_v1",
+    INITIAL_USER_ROLE_MAPPINGS
+  );
+  const [logs, setLogs] = usePersistentState<RbacAuditLogItem[]>(
+    "hrd_rbac_logs_v1",
+    INITIAL_RBAC_AUDIT_LOGS
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -77,7 +86,7 @@ export function RbacWorkspace() {
     const mm = String(now.getMinutes()).padStart(2, "0");
     const entry: RbacAuditLogItem = {
       id: `AUD-${Date.now()}`,
-      timestamp: `27 พ.ย. 2569 ${hh}:${mm}`,
+      timestamp: `${formatCurrentThaiDate()} ${hh}:${mm}`,
       actorName: "พิมพ์ชนก วัฒนากูล",
       actionType,
       target,
@@ -86,33 +95,50 @@ export function RbacWorkspace() {
     setLogs((prev) => [entry, ...prev]);
   };
 
-  const handleCreateRole = (name: string, code: string, description: string) => {
-    const emptyPerms: Record<string, PermissionAction[]> = {};
-    HRD_MODULES_FOR_RBAC.forEach((m) => {
-      emptyPerms[m.id] = ["view"];
-    });
+  const handleCreateRole = (
+    name: string,
+    code: string,
+    description: string,
+    permissions: Record<string, PermissionAction[]>,
+    active: boolean
+  ) => {
     const created: RoleDefinition = {
       id: `role-${Date.now()}`,
       code,
       name,
       description,
       isSystem: false,
-      active: true,
+      active,
       usersCount: 0,
-      permissions: emptyPerms,
+      permissions,
     };
+    const total = Object.values(permissions).reduce((a, arr) => a + arr.length, 0);
     setRoles((prev) => [...prev, created]);
-    appendAudit("ROLE_CREATED", `${name} (${code})`, "สร้างบทบาทใหม่พร้อมสิทธิ์พื้นฐาน View ทุกโมดูล");
+    appendAudit("ROLE_CREATED", `${name} (${code})`, `สร้างบทบาทใหม่ (${total} สิทธิ์)`);
     notify(`สร้างบทบาท "${name}" เรียบร้อยแล้ว`);
   };
 
-  const handleUpdateRole = (id: string, name: string, description: string) => {
+  const handleUpdateRole = (
+    id: string,
+    name: string,
+    description: string,
+    permissions: Record<string, PermissionAction[]>,
+    active: boolean
+  ) => {
     const target = roles.find((r) => r.id === id);
+    const nextActive = target?.isProtectedAdmin ? true : active;
     setRoles((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, name, description } : r))
+      prev.map((r) =>
+        r.id === id ? { ...r, name, description, permissions, active: nextActive } : r
+      )
     );
     if (target) {
-      appendAudit("ROLE_UPDATED", `${name} (${target.code})`, "แก้ไขชื่อหรือคำอธิบายบทบาท");
+      const total = Object.values(permissions).reduce((a, arr) => a + arr.length, 0);
+      appendAudit(
+        "ROLE_UPDATED",
+        `${name} (${target.code})`,
+        `อัปเดตข้อมูลบทบาทและสิทธิ์การใช้งาน (${total} สิทธิ์)`
+      );
     }
     notify(`อัปเดตบทบาท "${name}" เรียบร้อยแล้ว`);
   };
@@ -183,11 +209,21 @@ export function RbacWorkspace() {
 
   const handleAssignRole = (user: UserRoleMappingItem, nextRoleId: string) => {
     const nextRole = roles.find((r) => r.id === nextRoleId);
-    if (!nextRole) return;
+    if (!nextRole || user.roleId === nextRoleId) return;
+    const prevRoleId = user.roleId;
     setUsers((prev) =>
       prev.map((u) =>
-        u.id === user.id ? { ...u, roleId: nextRoleId, assignedDate: "27 พ.ย. 2569" } : u
+        u.id === user.id
+          ? { ...u, roleId: nextRoleId, assignedDate: formatCurrentThaiDate() }
+          : u
       )
+    );
+    setRoles((prev) =>
+      prev.map((r) => {
+        if (r.id === prevRoleId) return { ...r, usersCount: Math.max(0, r.usersCount - 1) };
+        if (r.id === nextRoleId) return { ...r, usersCount: r.usersCount + 1 };
+        return r;
+      })
     );
     appendAudit(
       "USER_ASSIGNED",
@@ -195,6 +231,74 @@ export function RbacWorkspace() {
       `เปลี่ยนบทบาทเป็น ${nextRole.name}`
     );
     notify(`เปลี่ยนบทบาทของ ${user.employeeName} เป็น "${nextRole.name}" แล้ว`);
+  };
+
+  const handleAddUserRole = (
+    employeeCode: string,
+    roleId: string,
+    email: string,
+    status: "active" | "suspended",
+    note?: string
+  ) => {
+    const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === employeeCode);
+    const role = roles.find((r) => r.id === roleId);
+    if (!emp || !role) return;
+    const exists = users.some((u) => u.employeeCode === emp.employeeCode);
+    if (exists) {
+      notify(`พนักงาน ${emp.name} มีข้อมูลบทบาทในระบบแล้ว`);
+      return;
+    }
+    const created: UserRoleMappingItem = {
+      id: `USR-${Date.now()}`,
+      employeeCode: emp.employeeCode,
+      employeeName: emp.name,
+      email: email.trim() || `${emp.employeeCode.toLowerCase()}@company.co.th`,
+      position: emp.position,
+      department: emp.department,
+      roleId: role.id,
+      assignedDate: formatCurrentThaiDate(),
+      status,
+    };
+    setUsers((prev) => [created, ...prev]);
+    setRoles((prev) =>
+      prev.map((r) => (r.id === role.id ? { ...r, usersCount: r.usersCount + 1 } : r))
+    );
+    appendAudit(
+      "USER_ASSIGNED",
+      `${emp.name} (${emp.employeeCode})`,
+      `เพิ่มผู้ใช้งานใหม่พร้อมมอบหมายบทบาท ${role.name}${note?.trim() ? ` — ${note.trim()}` : ""}`
+    );
+    notify(`เพิ่ม "${emp.name}" ในบทบาท "${role.name}" เรียบร้อยแล้ว`);
+  };
+
+  const handleRemoveUserRole = (user: UserRoleMappingItem) => {
+    setUsers((prev) => prev.filter((u) => u.id !== user.id));
+    setRoles((prev) =>
+      prev.map((r) =>
+        r.id === user.roleId ? { ...r, usersCount: Math.max(0, r.usersCount - 1) } : r
+      )
+    );
+    appendAudit(
+      "USER_ASSIGNED",
+      `${user.employeeName} (${user.employeeCode})`,
+      "นำผู้ใช้งานออกจากรายการกำหนดสิทธิ์ HRD"
+    );
+    notify(`นำ "${user.employeeName}" ออกจากรายการกำหนดสิทธิ์แล้ว`);
+  };
+
+  const handleToggleUserStatus = (user: UserRoleMappingItem) => {
+    const nextStatus = user.status === "active" ? "suspended" : "active";
+    setUsers((prev) =>
+      prev.map((u) => (u.id === user.id ? { ...u, status: nextStatus } : u))
+    );
+    appendAudit(
+      "USER_ASSIGNED",
+      `${user.employeeName} (${user.employeeCode})`,
+      nextStatus === "active" ? "เปิดใช้งานบัญชีผู้ใช้" : "ระงับสิทธิ์การเข้าถึงชั่วคราว"
+    );
+    notify(
+      `${nextStatus === "active" ? "เปิดใช้งาน" : "ระงับสิทธิ์"}บัญชีของ "${user.employeeName}" แล้ว`
+    );
   };
 
   const kpiCards = useMemo(() => {
@@ -301,6 +405,9 @@ export function RbacWorkspace() {
             users={users}
             roles={roles}
             onAssignRole={handleAssignRole}
+            onAddUserRole={handleAddUserRole}
+            onToggleUserStatus={handleToggleUserStatus}
+            onRemoveUserRole={handleRemoveUserRole}
           />
         )}
         {activeTab === "audit" && <RbacAuditLogPanel logs={logs} />}

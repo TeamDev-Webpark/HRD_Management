@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  Check,
   CheckCircle2,
   Copy,
   FolderOpen,
@@ -19,6 +20,7 @@ import {
   Input,
   Modal,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -28,12 +30,29 @@ import {
   TableRow,
   Tooltip,
 } from "@/components/ui";
-import type { RoleDefinition } from "@/data/mock/rbacData";
+import {
+  HRD_MODULES_FOR_RBAC,
+  PERMISSION_ACTIONS,
+  type PermissionAction,
+  type RoleDefinition,
+} from "@/data/mock/rbacData";
 
 interface RolesListPanelProps {
   roles: RoleDefinition[];
-  onCreateRole: (name: string, code: string, description: string) => void;
-  onUpdateRole: (id: string, name: string, description: string) => void;
+  onCreateRole: (
+    name: string,
+    code: string,
+    description: string,
+    permissions: Record<string, PermissionAction[]>,
+    active: boolean
+  ) => void;
+  onUpdateRole: (
+    id: string,
+    name: string,
+    description: string,
+    permissions: Record<string, PermissionAction[]>,
+    active: boolean
+  ) => void;
   onCopyRole: (role: RoleDefinition) => void;
   onToggleRole: (role: RoleDefinition) => void;
   onDeleteRole: (role: RoleDefinition) => void;
@@ -48,28 +67,46 @@ export function RolesListPanel({
   onDeleteRole,
 }: RolesListPanelProps) {
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<RoleDefinition | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<RoleDefinition | null>(null);
   const [formCode, setFormCode] = useState("");
   const [formName, setFormName] = useState("");
   const [formDesc, setFormDesc] = useState("");
+  const [formActive, setFormActive] = useState(true);
+  const [formPerms, setFormPerms] = useState<Record<string, PermissionAction[]>>({});
+
+  const buildDefaultPerms = (mode: "view" | "all") => {
+    const next: Record<string, PermissionAction[]> = {};
+    const allKeys = PERMISSION_ACTIONS.map((a) => a.key);
+    HRD_MODULES_FOR_RBAC.forEach((m) => {
+      next[m.id] = mode === "all" ? [...allKeys] : ["view"];
+    });
+    return next;
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return roles;
-    return roles.filter(
-      (r) =>
+    return roles.filter((r) => {
+      if (statusFilter === "active" && !r.active) return false;
+      if (statusFilter === "inactive" && r.active) return false;
+      if (!q) return true;
+      return (
         r.code.toLowerCase().includes(q) ||
         r.name.toLowerCase().includes(q) ||
         r.description.toLowerCase().includes(q)
-    );
-  }, [roles, search]);
+      );
+    });
+  }, [roles, search, statusFilter]);
 
   const openCreate = () => {
     setEditing(null);
     setFormCode(`ROLE-CUSTOM-${roles.length + 1}`);
     setFormName("");
     setFormDesc("");
+    setFormActive(true);
+    setFormPerms(buildDefaultPerms("view"));
     setModalOpen(true);
   };
 
@@ -78,18 +115,38 @@ export function RolesListPanel({
     setFormCode(role.code);
     setFormName(role.name);
     setFormDesc(role.description);
+    setFormActive(role.active);
+    const cloned: Record<string, PermissionAction[]> = {};
+    HRD_MODULES_FOR_RBAC.forEach((m) => {
+      cloned[m.id] = [...(role.permissions[m.id] ?? [])];
+    });
+    setFormPerms(cloned);
     setModalOpen(true);
+  };
+
+  const toggleFormPerm = (moduleId: string, action: PermissionAction) => {
+    if (editing?.isProtectedAdmin && moduleId === "m10") return;
+    setFormPerms((prev) => {
+      const current = prev[moduleId] ?? [];
+      const exists = current.includes(action);
+      return {
+        ...prev,
+        [moduleId]: exists ? current.filter((a) => a !== action) : [...current, action],
+      };
+    });
   };
 
   const handleSave = () => {
     if (!formName.trim()) return;
     if (editing) {
-      onUpdateRole(editing.id, formName.trim(), formDesc.trim());
+      onUpdateRole(editing.id, formName.trim(), formDesc.trim(), formPerms, formActive);
     } else {
       onCreateRole(
         formName.trim(),
         formCode.trim() || `ROLE-${roles.length + 1}`,
-        formDesc.trim() || "บทบาทที่กำหนดสิทธิ์เฉพาะทางในระบบ HRD"
+        formDesc.trim() || "บทบาทที่กำหนดสิทธิ์เฉพาะทางในระบบ HRD",
+        formPerms,
+        formActive
       );
     }
     setModalOpen(false);
@@ -106,12 +163,24 @@ export function RolesListPanel({
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="ค้นหาชื่อบทบาท, รหัส หรือคำอธิบาย..."
-          className="w-full sm:w-80"
-        />
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="ค้นหาชื่อบทบาท, รหัส หรือคำอธิบาย..."
+            className="w-full sm:w-72"
+          />
+          <Select
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v as "all" | "active" | "inactive")}
+            options={[
+              { value: "all", label: "สถานะ: ทั้งหมด" },
+              { value: "active", label: "เปิดใช้งาน" },
+              { value: "inactive", label: "ปิดใช้งาน" },
+            ]}
+            className="w-44"
+          />
+        </div>
         <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
           สร้างบทบาทใหม่
         </Button>
@@ -236,7 +305,7 @@ export function RolesListPanel({
                           <button
                             type="button"
                             disabled={role.isSystem}
-                            onClick={() => onDeleteRole(role)}
+                            onClick={() => setDeleteTarget(role)}
                             className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
                               role.isSystem
                                 ? "cursor-not-allowed border-[#EEF2F6] bg-[#F8FAFC] text-[#CBD5E1]"
@@ -260,7 +329,7 @@ export function RolesListPanel({
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? "แก้ไขข้อมูลบทบาท (Role)" : "สร้างบทบาทใหม่ (Dynamic Role)"}
-        size="md"
+        size="lg"
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)}>
@@ -277,27 +346,169 @@ export function RolesListPanel({
           </>
         }
       >
-        <div className="space-y-3.5">
-          {!editing && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            {!editing && (
+              <Input
+                label="รหัสบทบาท (Role Code)"
+                required
+                value={formCode}
+                onChange={(e) => setFormCode(e.target.value)}
+              />
+            )}
             <Input
-              label="รหัสบทบาท (Role Code)"
-              value={formCode}
-              onChange={(e) => setFormCode(e.target.value)}
+              label="ชื่อบทบาท (Role Name)"
+              required
+              placeholder="เช่น Training Coordinator"
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+              className={editing ? "sm:col-span-2" : ""}
             />
-          )}
-          <Input
-            label="ชื่อบทบาท (Role Name)"
-            placeholder="เช่น Training Coordinator"
-            value={formName}
-            onChange={(e) => setFormName(e.target.value)}
-          />
+          </div>
+
           <Input
             label="คำอธิบายขอบเขตสิทธิ์"
             placeholder="ระบุหน้าที่ความรับผิดชอบของบทบาทนี้"
             value={formDesc}
             onChange={(e) => setFormDesc(e.target.value)}
           />
+
+          <div className="flex items-center justify-between rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] px-4 py-2.5">
+            <div>
+              <p className="text-xs font-semibold text-[#1E293B]">สถานะการเปิดใช้งานบทบาท</p>
+              <p className="text-[11px] text-[#64748B]">
+                {editing?.isProtectedAdmin
+                  ? "บทบาท Admin หลักถูกป้องกันไม่ให้ปิดใช้งาน"
+                  : "กำหนดให้ผู้ใช้งานสามารถเลือกใช้บทบาทนี้ได้"}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={Boolean(editing?.isProtectedAdmin)}
+              onClick={() => setFormActive((prev) => !prev)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                editing?.isProtectedAdmin
+                  ? "cursor-not-allowed bg-[#E2E8F0] text-[#64748B]"
+                  : formActive
+                    ? "cursor-pointer bg-emerald-600 text-white"
+                    : "cursor-pointer bg-slate-200 text-slate-700"
+              }`}
+            >
+              {formActive ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#1E293B]">
+                กำหนดสิทธิ์รายโมดูล ({Object.values(formPerms).reduce((s, a) => s + a.length, 0)} / 60 สิทธิ์)
+              </p>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (editing?.isProtectedAdmin) return;
+                    setFormPerms(buildDefaultPerms("view"));
+                  }}
+                  disabled={Boolean(editing?.isProtectedAdmin)}
+                >
+                  สิทธิ์ดูอย่างเดียว
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setFormPerms(buildDefaultPerms("all"))}
+                >
+                  เปิดทุกสิทธิ์
+                </Button>
+              </div>
+            </div>
+
+            <div className="max-h-60 overflow-y-auto rounded-xl border border-[#EEF2F6]">
+              <table className="w-full text-left text-xs">
+                <thead className="sticky top-0 bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
+                  <tr>
+                    <th className="px-3 py-2">โมดูล</th>
+                    {PERMISSION_ACTIONS.map((a) => (
+                      <th key={a.key} className="px-2 py-2 text-center">
+                        {a.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F5F9]">
+                  {HRD_MODULES_FOR_RBAC.map((mod) => {
+                    const locked = Boolean(editing?.isProtectedAdmin && mod.id === "m10");
+                    const modPerms = formPerms[mod.id] ?? [];
+                    return (
+                      <tr key={mod.id} className="hover:bg-[#F8FAFC]/60">
+                        <td className="px-3 py-2 font-medium text-[#1E293B]">
+                          {mod.name}
+                          {locked && <Lock className="ml-1 inline h-3 w-3 text-[#2563EB]" />}
+                        </td>
+                        {PERMISSION_ACTIONS.map((act) => {
+                          const checked = modPerms.includes(act.key);
+                          return (
+                            <td key={act.key} className="px-2 py-2 text-center">
+                              <button
+                                type="button"
+                                disabled={locked}
+                                onClick={() => toggleFormPerm(mod.id, act.key)}
+                                className={`inline-flex h-5 w-5 items-center justify-center rounded border transition-colors ${
+                                  locked
+                                    ? "cursor-not-allowed border-[#CBD5E1] bg-[#E2E8F0] text-[#64748B]"
+                                    : checked
+                                      ? "cursor-pointer border-[#2563EB] bg-[#2563EB] text-white"
+                                      : "cursor-pointer border-[#CBD5E1] bg-white hover:border-[#2563EB]"
+                                }`}
+                              >
+                                {checked && <Check className="h-3 w-3" />}
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="ยืนยันการลบบทบาทผู้ใช้งาน"
+        description={
+          deleteTarget
+            ? `ต้องการลบบทบาท "${deleteTarget.name}" (${deleteTarget.code}) ออกจากระบบใช่หรือไม่?`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              ยกเลิก
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (deleteTarget) onDeleteRole(deleteTarget);
+                setDeleteTarget(null);
+              }}
+            >
+              ยืนยันการลบ
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#475569]">
+          หากลบบทบาทนี้แล้ว ผู้ใช้งานที่เคยผูกสิทธิ์ไว้จะไม่สามารถใช้สิทธิ์จากบทบาทนี้ได้อีก
+        </p>
       </Modal>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Download, FolderOpen, Plus, Trash2 } from "lucide-react";
+import { formatCurrentThaiDate } from "@/utils/thaiDate";
 import {
   Badge,
   Button,
@@ -92,7 +93,7 @@ export function LmsMaterialsPanel({
       fileSize: fileSize.trim() || "4.0 MB",
       downloads: 0,
       uploadedBy: "พิมพ์ชนก วัฒนากูล",
-      updatedAt: "วันนี้",
+      updatedAt: formatCurrentThaiDate(),
       active: true,
     };
     onChange([created, ...items]);

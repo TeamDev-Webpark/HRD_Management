@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePersistentState } from "@/utils/usePersistentState";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -61,10 +62,10 @@ export function IdpWorkspace() {
   const tabParam = searchParams.get("tab") as IdpTabKey | null;
   const activeTab: IdpTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "plans";
 
-  const [plans, setPlans] = useState<EmployeeIdpItem[]>(INITIAL_EMPLOYEE_IDPS);
-  const [activities, setActivities] = useState<IdpActivityItem[]>(INITIAL_IDP_ACTIVITIES);
-  const [trackings, setTrackings] = useState<IdpTrackingItem[]>(INITIAL_IDP_TRACKINGS);
-  const [evaluations, setEvaluations] = useState<IdpEvaluationItem[]>(INITIAL_IDP_EVALUATIONS);
+  const [plans, setPlans] = usePersistentState<EmployeeIdpItem[]>("hrd_idp_plans_v1", INITIAL_EMPLOYEE_IDPS);
+  const [activities, setActivities] = usePersistentState<IdpActivityItem[]>("hrd_idp_acts_v1", INITIAL_IDP_ACTIVITIES);
+  const [trackings, setTrackings] = usePersistentState<IdpTrackingItem[]>("hrd_idp_track_v1", INITIAL_IDP_TRACKINGS);
+  const [evaluations, setEvaluations] = usePersistentState<IdpEvaluationItem[]>("hrd_idp_eval_v1", INITIAL_IDP_EVALUATIONS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -158,15 +159,14 @@ export function IdpWorkspace() {
         (e) => e.result === "achieved" || e.result === "exceed"
       ).length;
       const pending = evaluations.filter((e) => e.result === "pending").length;
-      const avgGrowth =
+      const avgGrowthNum =
         evaluated.length > 0
-          ? (
-              evaluated.reduce(
-                (acc, e) => acc + ((e.afterLevel ?? e.beforeLevel) - e.beforeLevel),
-                0
-              ) / evaluated.length
-            ).toFixed(1)
-          : "0.0";
+          ? evaluated.reduce(
+              (acc, e) => acc + ((e.afterLevel ?? e.beforeLevel) - e.beforeLevel),
+              0
+            ) / evaluated.length
+          : 0;
+      const avgGrowthFormatted = `${avgGrowthNum > 0 ? "+" : ""}${avgGrowthNum.toFixed(1)} Lv`;
       return [
         {
           label: "ประเมินผลแล้ว",
@@ -184,7 +184,7 @@ export function IdpWorkspace() {
         },
         {
           label: "ระดับทักษะเพิ่มเฉลี่ย",
-          value: `+${avgGrowth} Lv`,
+          value: avgGrowthFormatted,
           sub: "เทียบก่อนและหลังเข้าแผน IDP",
           icon: <TrendingUp className="h-5 w-5" />,
           color: "bg-[#F3E8FF] text-[#7C3AED]",
@@ -285,16 +285,106 @@ export function IdpWorkspace() {
 
       <Card className="p-6">
         {activeTab === "plans" && (
-          <EmployeeIdpPanel items={plans} onChange={setPlans} onNotify={notify} />
+          <EmployeeIdpPanel
+            items={plans}
+            activities={activities}
+            onChange={setPlans}
+            onAddActivities={(newActs) => setActivities((prev) => [...newActs, ...prev])}
+            onNotify={notify}
+          />
         )}
         {activeTab === "activities" && (
-          <IdpActivitiesPanel items={activities} onChange={setActivities} onNotify={notify} />
+          <IdpActivitiesPanel
+            items={activities}
+            plans={plans}
+            onChange={(nextActivities) => {
+              setActivities(nextActivities);
+              setPlans((prevPlans) =>
+                prevPlans.map((p) => {
+                  const linked = nextActivities.filter((a) => a.idpCode === p.code);
+                  if (linked.length === 0) return p;
+                  const avgProg = Math.round(
+                    linked.reduce((acc, a) => acc + a.progress, 0) / linked.length
+                  );
+                  return {
+                    ...p,
+                    activitiesCount: linked.length,
+                    progress: avgProg,
+                    status: avgProg === 100 ? "completed" : p.status,
+                  };
+                })
+              );
+            }}
+            onNotify={notify}
+          />
         )}
         {activeTab === "tracking" && (
-          <IdpProgressPanel items={trackings} onChange={setTrackings} onNotify={notify} />
+          <IdpProgressPanel
+            items={trackings}
+            activities={activities}
+            onChange={(nextTrackings) => {
+              setTrackings(nextTrackings);
+              const nextActivities = activities.map((act) => {
+                const matched = nextTrackings.find(
+                  (t) =>
+                    (t.activityCode && t.activityCode === act.code) ||
+                    (t.employeeName === act.employeeName && t.activityTitle === act.title)
+                );
+                if (!matched) return act;
+                return {
+                  ...act,
+                  progress: matched.progress,
+                  evidenceNote: matched.evidenceNote,
+                  status: (matched.progress >= 100
+                    ? "done"
+                    : matched.progress > 0
+                      ? "in-progress"
+                      : "planned") as "planned" | "in-progress" | "done",
+                };
+              });
+              setActivities(nextActivities);
+              setPlans((prevPlans) =>
+                prevPlans.map((p) => {
+                  const linked = nextActivities.filter((a) => a.idpCode === p.code);
+                  if (linked.length === 0) return p;
+                  const avgProg = Math.round(
+                    linked.reduce((acc, a) => acc + a.progress, 0) / linked.length
+                  );
+                  return {
+                    ...p,
+                    progress: avgProg,
+                    status: avgProg === 100 ? "completed" : p.status,
+                  };
+                })
+              );
+            }}
+            onNotify={notify}
+          />
         )}
         {activeTab === "evaluation" && (
-          <IdpEvaluationPanel items={evaluations} onChange={setEvaluations} onNotify={notify} />
+          <IdpEvaluationPanel
+            items={evaluations}
+            plans={plans}
+            activities={activities}
+            onChange={(nextEvaluations) => {
+              setEvaluations(nextEvaluations);
+              setPlans((prevPlans) =>
+                prevPlans.map((p) => {
+                  const matched = nextEvaluations.find(
+                    (e) =>
+                      (e.idpCode && e.idpCode === p.code) ||
+                      (e.employeeCode === p.employeeCode && e.focusGoal === p.focusGoal)
+                  );
+                  if (!matched) return p;
+                  if (matched.result === "achieved" || matched.result === "exceed") {
+                    return { ...p, status: "completed", progress: 100 };
+                  }
+                  return p;
+                })
+              );
+            }}
+            onNotify={notify}
+          />
         )}
       </Card>
     </div>

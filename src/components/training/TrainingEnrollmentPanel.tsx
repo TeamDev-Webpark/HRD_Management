@@ -25,6 +25,7 @@ import type {
   EnrollmentStatus,
   TrainingSessionItem,
 } from "@/data/mock/trainingOperations";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 import { TRAINING_DEPARTMENT_OPTIONS } from "@/data/mock/trainingPlanning";
 
 interface TrainingEnrollmentPanelProps {
@@ -32,6 +33,7 @@ interface TrainingEnrollmentPanelProps {
   sessions: TrainingSessionItem[];
   onChange: (items: EnrollmentItem[]) => void;
   onNotify: (message: string) => void;
+  onApproveEnrollment?: (item: EnrollmentItem) => void;
 }
 
 const PAGE_SIZE = 5;
@@ -45,21 +47,31 @@ const ENROLL_STATUS_META: Record<
   rejected: { label: "ไม่อนุมัติ", variant: "danger", hint: "ไม่ได้รับการอนุมัติเนื่องจากภาระงานหรืองบไม่ตรงกลุ่มเป้าหมาย" },
 };
 
+function formatCurrentThaiDate(): string {
+  const now = new Date();
+  const months = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+  ];
+  return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear() + 543}`;
+}
+
 export function TrainingEnrollmentPanel({
   items,
   sessions,
   onChange,
   onNotify,
+  onApproveEnrollment,
 }: TrainingEnrollmentPanelProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | EnrollmentStatus>("all");
   const [page, setPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [empName, setEmpName] = useState("");
-  const [empCode, setEmpCode] = useState("EMP-1125");
-  const [department, setDepartment] = useState("ฝ่ายวิศวกรรมซอฟต์แวร์");
-  const [position, setPosition] = useState("Software Engineer");
+  const [empName, setEmpName] = useState(HRM_EMPLOYEES_REF[2].name);
+  const [empCode, setEmpCode] = useState(HRM_EMPLOYEES_REF[2].employeeCode);
+  const [department, setDepartment] = useState(HRM_EMPLOYEES_REF[2].department);
+  const [position, setPosition] = useState(HRM_EMPLOYEES_REF[2].position);
   const [sessionId, setSessionId] = useState(sessions[0]?.id ?? "");
 
   const filtered = useMemo(() => {
@@ -85,9 +97,12 @@ export function TrainingEnrollmentPanel({
     const target = items.find((i) => i.id === id);
     onChange(items.map((item) => (item.id === id ? { ...item, status: nextStatus } : item)));
     if (target) {
+      if (nextStatus === "approved" && onApproveEnrollment) {
+        onApproveEnrollment(target);
+      }
       onNotify(
         nextStatus === "approved"
-          ? `อนุมัติการลงทะเบียนของ "${target.employeeName}" เรียบร้อยแล้ว`
+          ? `อนุมัติการลงทะเบียนของ "${target.employeeName}" และบันทึกชื่อเข้าห้องอบรมเรียบร้อยแล้ว`
           : `ปฏิเสธคำขอลงทะเบียนของ "${target.employeeName}" แล้ว`
       );
     }
@@ -95,6 +110,7 @@ export function TrainingEnrollmentPanel({
 
   const handleEnroll = () => {
     if (!empName.trim()) return;
+    const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === empCode);
     const selectedSession = sessions.find((s) => s.id === sessionId) ?? sessions[0];
     const nextNum = String(items.length + 101).padStart(4, "0");
     const created: EnrollmentItem = {
@@ -107,8 +123,8 @@ export function TrainingEnrollmentPanel({
       sessionCode: selectedSession?.code ?? "SES-2569-01",
       courseTitle: selectedSession?.courseTitle ?? "หลักสูตรฝึกอบรม",
       sessionDate: selectedSession?.dateRange ?? "เร็วๆ นี้",
-      requestDate: "วันนี้",
-      approverName: "พิมพ์ชนก วัฒนากูล",
+      requestDate: formatCurrentThaiDate(),
+      approverName: emp?.managerName || "พิมพ์ชนก วัฒนากูล",
       status: "pending",
     };
     onChange([created, ...items]);
@@ -295,33 +311,35 @@ export function TrainingEnrollmentPanel({
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input
-              label="รหัสพนักงาน (HRM)"
-              value={empCode}
-              onChange={(e) => setEmpCode(e.target.value)}
-            />
-            <div className="sm:col-span-2">
-              <Input
-                label="ชื่อ–นามสกุลพนักงาน"
-                placeholder="เช่น วิชญ์พล รุ่งเรือง"
-                value={empName}
-                onChange={(e) => setEmpName(e.target.value)}
-                required
-              />
-            </div>
-          </div>
+          <Select
+            label="เลือกพนักงานที่ต้องการลงทะเบียน (Employee)"
+            searchable
+            searchPlaceholder="ค้นหาชื่อ หรือรหัส..."
+            value={empCode}
+            onChange={(code) => {
+              setEmpCode(code);
+              const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === code);
+              if (emp) {
+                setEmpName(emp.name);
+                setDepartment(emp.department);
+                setPosition(emp.position);
+              }
+            }}
+            options={HRM_EMPLOYEES_REF.map((e) => ({
+              value: e.employeeCode,
+              label: `${e.name} (${e.employeeCode}) — ${e.position}`,
+            }))}
+          />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
-              label="แผนก"
+            <Input
+              label="แผนก (ดึงอัตโนมัติ)"
               value={department}
-              onChange={setDepartment}
-              options={TRAINING_DEPARTMENT_OPTIONS.filter((o) => o.value !== "all")}
+              disabled
             />
             <Input
-              label="ตำแหน่ง"
+              label="ตำแหน่ง (ดึงอัตโนมัติ)"
               value={position}
-              onChange={(e) => setPosition(e.target.value)}
+              disabled
             />
           </div>
           <Select

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRightCircle, CheckCircle2, FolderOpen, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRightCircle, CheckCircle2, ExternalLink, FolderOpen, Sparkles } from "lucide-react";
 import {
   Badge,
   Button,
@@ -165,9 +166,16 @@ export function SkillGapPanel({ items, onChange, onNotify }: SkillGapPanelProps)
                     </TableCell>
                     <TableCell>
                       <div className="font-semibold text-[#1E293B]">{item.skillName}</div>
-                      <div className="mt-1 flex items-center gap-1.5 text-xs text-[#2563EB]">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#2563EB]">
                         <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{item.recommendedCourse}</span>
+                        <span className="truncate max-w-[220px]">{item.recommendedCourse}</span>
+                        <Link
+                          href="/lms?tab=content"
+                          className="inline-flex items-center gap-0.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                        >
+                          <span>เปิดเรียน LMS</span>
+                          <ExternalLink className="h-2.5 w-2.5" />
+                        </Link>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">

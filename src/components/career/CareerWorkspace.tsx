@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePersistentState } from "@/utils/usePersistentState";
 import { useSearchParams } from "next/navigation";
 import {
   Award,
@@ -61,12 +62,13 @@ export function CareerWorkspace() {
   const tabParam = searchParams.get("tab") as CareerTabKey | null;
   const activeTab: CareerTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "families";
 
-  const [families, setFamilies] = useState<JobFamilyItem[]>(INITIAL_JOB_FAMILIES);
-  const [paths, setPaths] = useState<CareerPathItem[]>(INITIAL_CAREER_PATHS);
-  const [requirements, setRequirements] = useState<CareerRequirementItem[]>(
+  const [families, setFamilies] = usePersistentState<JobFamilyItem[]>("hrd_car_fam_v1", INITIAL_JOB_FAMILIES);
+  const [paths, setPaths] = usePersistentState<CareerPathItem[]>("hrd_car_paths_v1", INITIAL_CAREER_PATHS);
+  const [requirements, setRequirements] = usePersistentState<CareerRequirementItem[]>(
+    "hrd_car_reqs_v1",
     INITIAL_CAREER_REQUIREMENTS
   );
-  const [plans, setPlans] = useState<EmployeeCareerPlanItem[]>(INITIAL_EMPLOYEE_CAREER_PLANS);
+  const [plans, setPlans] = usePersistentState<EmployeeCareerPlanItem[]>("hrd_car_plans_v1", INITIAL_EMPLOYEE_CAREER_PLANS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -277,20 +279,39 @@ export function CareerWorkspace() {
 
       <Card className="p-6">
         {activeTab === "families" && (
-          <JobFamilyPanel items={families} onChange={setFamilies} onNotify={notify} />
+          <JobFamilyPanel
+            items={families}
+            careerPaths={paths}
+            onChange={setFamilies}
+            onNotify={notify}
+          />
         )}
         {activeTab === "paths" && (
-          <CareerLadderPanel items={paths} onChange={setPaths} onNotify={notify} />
+          <CareerLadderPanel
+            items={paths}
+            jobFamilies={families}
+            requirements={requirements}
+            onChange={setPaths}
+            onNotify={notify}
+          />
         )}
         {activeTab === "requirements" && (
           <CareerRequirementsPanel
             items={requirements}
+            jobFamilies={families}
+            careerPaths={paths}
             onChange={setRequirements}
             onNotify={notify}
           />
         )}
         {activeTab === "plans" && (
-          <EmployeeCareerPlanPanel items={plans} onChange={setPlans} onNotify={notify} />
+          <EmployeeCareerPlanPanel
+            items={plans}
+            careerPaths={paths}
+            requirements={requirements}
+            onChange={setPlans}
+            onNotify={notify}
+          />
         )}
       </Card>
     </div>

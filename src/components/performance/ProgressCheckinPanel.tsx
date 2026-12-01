@@ -25,6 +25,16 @@ import type {
   ConfidenceLevel,
   ProgressCheckinItem,
 } from "@/data/mock/pmsGoals";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
+
+function formatCurrentThaiDate(): string {
+  const now = new Date();
+  const months = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+  ];
+  return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear() + 543}`;
+}
 
 interface ProgressCheckinPanelProps {
   items: ProgressCheckinItem[];
@@ -64,7 +74,7 @@ export function ProgressCheckinPanel({
   const [feedbackDraft, setFeedbackDraft] = useState("");
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [newEmpName, setNewEmpName] = useState("ณัฐพล เจริญสุข");
+  const [selectedEmpCode, setSelectedEmpCode] = useState("EMP-1024");
   const [newProgress, setNewProgress] = useState("80");
   const [newConfidence, setNewConfidence] = useState<ConfidenceLevel>("high");
   const [newUpdate, setNewUpdate] = useState("");
@@ -107,15 +117,16 @@ export function ProgressCheckinPanel({
 
   const handleCreateCheckin = () => {
     if (!newUpdate.trim()) return;
+    const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === selectedEmpCode) || HRM_EMPLOYEES_REF[2];
     const created: ProgressCheckinItem = {
       id: `CHK-${Date.now()}`,
       code: `CHK-69-Q4-${String(items.length + 1).padStart(2, "0")}`,
-      employeeCode: "EMP-1024",
-      employeeName: newEmpName.trim() || "พนักงาน",
-      department: "ฝ่ายวิศวกรรมซอฟต์แวร์",
-      managerName: "ธนกร ศิริสวัสดิ์",
+      employeeCode: emp.employeeCode,
+      employeeName: emp.name,
+      department: emp.department,
+      managerName: emp.managerName || "ธนกร ศิริสวัสดิ์",
       periodLabel: "Check-in ไตรมาส 4 / 2569",
-      submittedDate: "วันนี้",
+      submittedDate: formatCurrentThaiDate(),
       overallProgress: Math.min(100, Math.max(0, Number(newProgress) || 0)),
       confidence: newConfidence,
       employeeUpdate: newUpdate.trim(),
@@ -286,6 +297,7 @@ export function ProgressCheckinPanel({
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
+        size="lg"
         title="ส่งรายงานความคืบหน้า (Progress Check-in)"
         footer={
           <>
@@ -300,10 +312,16 @@ export function ProgressCheckinPanel({
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input
-              label="ชื่อพนักงาน"
-              value={newEmpName}
-              onChange={(e) => setNewEmpName(e.target.value)}
+            <Select
+              label="เลือกพนักงาน (เจ้าของรายงาน)"
+              searchable
+              searchPlaceholder="ค้นหาชื่อ หรือรหัส..."
+              value={selectedEmpCode}
+              onChange={setSelectedEmpCode}
+              options={HRM_EMPLOYEES_REF.map((e) => ({
+                value: e.employeeCode,
+                label: `${e.name} (${e.employeeCode})`,
+              }))}
             />
             <Input
               label="ความคืบหน้ารวม (%)"

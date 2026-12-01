@@ -1,7 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, FolderOpen, Plus, UserCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  FolderOpen,
+  Pencil,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  UserCheck,
+} from "lucide-react";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 import {
   Badge,
   Button,
@@ -21,6 +32,7 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type {
+  NineBoxScore,
   RetentionRisk,
   TalentPoolItem,
   TalentPoolStatus,
@@ -33,7 +45,7 @@ interface TalentPoolPanelProps {
   onNotify: (message: string) => void;
 }
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 6;
 
 const TIER_META: Record<
   TalentTier,
@@ -105,71 +117,169 @@ const STATUS_META: Record<
   },
 };
 
+const SCORE_OPTIONS = [
+  { value: "3", label: "3 — สูง (High / Exceeds)" },
+  { value: "2", label: "2 — ปานกลาง (Moderate / Meets)" },
+  { value: "1", label: "1 — ต้องพัฒนา (Low / Developing)" },
+];
+
 export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelProps) {
   const [search, setSearch] = useState("");
   const [tierFilter, setTierFilter] = useState<"all" | TalentTier>("all");
+  const [riskFilter, setRiskFilter] = useState<"all" | RetentionRisk>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | TalentPoolStatus>("all");
   const [page, setPage] = useState(1);
 
-  const [addOpen, setAddOpen] = useState(false);
-  const [formName, setFormName] = useState("");
-  const [formPosition, setFormPosition] = useState("Senior Specialist");
-  const [formDept, setFormDept] = useState("ฝ่ายวิศวกรรมซอฟต์แวร์");
+  // Create / Edit Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<TalentPoolItem | null>(null);
+
+  const [formEmpCode, setFormEmpCode] = useState(HRM_EMPLOYEES_REF[0].employeeCode);
+  const [formPosition, setFormPosition] = useState(HRM_EMPLOYEES_REF[0].position);
+  const [formDept, setFormDept] = useState(HRM_EMPLOYEES_REF[0].department);
   const [formTier, setFormTier] = useState<TalentTier>("HiPo");
+  const [formPerf, setFormPerf] = useState<NineBoxScore>(3);
+  const [formPot, setFormPot] = useState<NineBoxScore>(3);
+  const [formRisk, setFormRisk] = useState<RetentionRisk>("low");
+  const [formStatus, setFormStatus] = useState<TalentPoolStatus>("nominated");
   const [formNextRole, setFormNextRole] = useState("");
+  const [formNominatedBy, setFormNominatedBy] = useState(HRM_EMPLOYEES_REF[0].managerName);
+  const [formReason, setFormReason] = useState("");
+  const [formRetentionPlan, setFormRetentionPlan] = useState("");
+
+  // View Profile & Delete Modals
+  const [viewTarget, setViewTarget] = useState<TalentPoolItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TalentPoolItem | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
       if (tierFilter !== "all" && item.tier !== tierFilter) return false;
+      if (riskFilter !== "all" && item.retentionRisk !== riskFilter) return false;
+      if (statusFilter !== "all" && item.status !== statusFilter) return false;
       if (!q) return true;
       return (
         item.code.toLowerCase().includes(q) ||
         item.employeeName.toLowerCase().includes(q) ||
+        item.employeeCode.toLowerCase().includes(q) ||
         item.position.toLowerCase().includes(q) ||
         item.department.toLowerCase().includes(q) ||
         item.targetNextRole.toLowerCase().includes(q)
       );
     });
-  }, [items, search, tierFilter]);
+  }, [items, search, tierFilter, riskFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const handleConfirmPool = (item: TalentPoolItem) => {
-    onChange(
-      items.map((row) => (row.id === item.id ? { ...row, status: "active" } : row))
-    );
-    onNotify(`อนุมัติรับ ${item.employeeName} เข้าสู่ Talent Pool เรียบร้อยแล้ว`);
+  const openCreateModal = () => {
+    const defaultEmp = HRM_EMPLOYEES_REF[0];
+    setEditing(null);
+    setFormEmpCode(defaultEmp.employeeCode);
+    setFormPosition(defaultEmp.position);
+    setFormDept(defaultEmp.department);
+    setFormTier("HiPo");
+    setFormPerf(3);
+    setFormPot(3);
+    setFormRisk("low");
+    setFormStatus("nominated");
+    setFormNextRole("");
+    setFormNominatedBy(defaultEmp.managerName || "หัวหน้าสายงาน");
+    setFormReason("");
+    setFormRetentionPlan("");
+    setModalOpen(true);
   };
 
-  const handleAdd = () => {
-    if (!formName.trim()) return;
-    const nextNum = String(items.length + 1).padStart(2, "0");
-    const created: TalentPoolItem = {
-      id: `TL-${Date.now()}`,
-      code: `TLT-69-${nextNum}`,
-      employeeCode: `EMP-${1120 + items.length}`,
-      employeeName: formName.trim(),
-      position: formPosition.trim() || "พนักงาน",
-      department: formDept.trim() || "ฝ่ายพัฒนาทรัพยากรบุคคล",
-      tier: formTier,
-      performance: formTier === "HiPo" ? 3 : 2,
-      potential: formTier === "HiPo" ? 3 : 2,
-      retentionRisk: "low",
-      targetNextRole: formNextRole.trim() || "Team Lead",
-      status: "nominated",
-    };
-    onChange([created, ...items]);
-    onNotify(`เสนอชื่อ ${created.employeeName} เข้าสู่ Talent Pool แล้ว`);
-    setAddOpen(false);
-    setFormName("");
-    setFormNextRole("");
+  const openEditModal = (item: TalentPoolItem) => {
+    setEditing(item);
+    setFormEmpCode(item.employeeCode);
+    setFormPosition(item.position);
+    setFormDept(item.department);
+    setFormTier(item.tier);
+    setFormPerf(item.performance);
+    setFormPot(item.potential);
+    setFormRisk(item.retentionRisk);
+    setFormStatus(item.status);
+    setFormNextRole(item.targetNextRole);
+    setFormNominatedBy(item.nominatedBy ?? "");
+    setFormReason(item.nominationReason ?? "");
+    setFormRetentionPlan(item.retentionPlan ?? "");
+    setModalOpen(true);
+  };
+
+  const handleConfirmPool = (item: TalentPoolItem) => {
+    const nextStatus: TalentPoolStatus = item.retentionRisk === "high" ? "on-watch" : "active";
+    onChange(
+      items.map((row) => (row.id === item.id ? { ...row, status: nextStatus } : row))
+    );
+    onNotify(`อนุมัติรับ ${item.employeeName} เข้าสู่ทะเบียน Talent Pool เรียบร้อยแล้ว`);
+  };
+
+  const handleSave = () => {
+    if (!formNextRole.trim() || !formReason.trim()) return;
+
+    const autoStatus: TalentPoolStatus =
+      formRisk === "high" && formStatus === "active" ? "on-watch" : formStatus;
+
+    if (editing) {
+      onChange(
+        items.map((row) =>
+          row.id === editing.id
+            ? {
+                ...row,
+                tier: formTier,
+                performance: formPerf,
+                potential: formPot,
+                retentionRisk: formRisk,
+                targetNextRole: formNextRole.trim(),
+                nominatedBy: formNominatedBy.trim() || undefined,
+                nominationReason: formReason.trim(),
+                retentionPlan: formRetentionPlan.trim() || undefined,
+                status: autoStatus,
+              }
+            : row
+        )
+      );
+      onNotify(`อัปเดตข้อมูล Talent ของ ${editing.employeeName} เรียบร้อยแล้ว`);
+    } else {
+      const emp =
+        HRM_EMPLOYEES_REF.find((e) => e.employeeCode === formEmpCode) || HRM_EMPLOYEES_REF[0];
+      const nextNum = String(items.length + 1).padStart(2, "0");
+      const created: TalentPoolItem = {
+        id: `TL-${Date.now()}`,
+        code: `TLT-69-${nextNum}`,
+        employeeCode: emp.employeeCode,
+        employeeName: emp.name,
+        position: emp.position,
+        department: emp.department,
+        tier: formTier,
+        performance: formPerf,
+        potential: formPot,
+        retentionRisk: formRisk,
+        targetNextRole: formNextRole.trim(),
+        nominatedBy: formNominatedBy.trim() || emp.managerName || "หัวหน้าสายงาน",
+        nominationReason: formReason.trim(),
+        retentionPlan: formRetentionPlan.trim() || undefined,
+        status: formRisk === "high" ? "on-watch" : "nominated",
+      };
+      onChange([created, ...items]);
+      onNotify(`เสนอชื่อ ${created.employeeName} เข้าสู่ทะเบียน Talent Pool เรียบร้อยแล้ว`);
+    }
+    setModalOpen(false);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    onChange(items.filter((row) => row.id !== deleteTarget.id));
+    onNotify(`ถอดรายชื่อ ${deleteTarget.employeeName} ออกจากทะเบียน Talent Pool แล้ว`);
+    setDeleteTarget(null);
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Toolbar */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <SearchBar
             value={search}
@@ -177,8 +287,8 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
               setSearch(v);
               setPage(1);
             }}
-            placeholder="ค้นหาชื่อ Talent, ตำแหน่ง, แผนก หรือตำแหน่งเป้าหมาย..."
-            className="w-full sm:w-80"
+            placeholder="ค้นหาชื่อ Talent, รหัส, ตำแหน่ง หรือแผนก..."
+            className="w-full sm:w-64"
           />
           <Select
             aria-label="กรองตามกลุ่ม Talent"
@@ -192,20 +302,51 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
               { value: "HiPo", label: "HiPo (High Potential)" },
               { value: "Key Talent", label: "Key Talent" },
               { value: "Emerging Talent", label: "Emerging Talent" },
+              { value: "Core Performer", label: "Core Performer" },
             ]}
-            className="w-48"
+            className="w-44"
+          />
+          <Select
+            aria-label="กรองตามความเสี่ยงลาออก"
+            value={riskFilter}
+            onChange={(v) => {
+              setRiskFilter(v as "all" | RetentionRisk);
+              setPage(1);
+            }}
+            options={[
+              { value: "all", label: "ความเสี่ยง: ทั้งหมด" },
+              { value: "high", label: "เสี่ยงสูง (High Risk)" },
+              { value: "medium", label: "ปานกลาง (Medium)" },
+              { value: "low", label: "ความเสี่ยงต่ำ (Low)" },
+            ]}
+            className="w-44"
+          />
+          <Select
+            aria-label="กรองตามสถานะใน Pool"
+            value={statusFilter}
+            onChange={(v) => {
+              setStatusFilter(v as "all" | TalentPoolStatus);
+              setPage(1);
+            }}
+            options={[
+              { value: "all", label: "สถานะ: ทั้งหมด" },
+              { value: "active", label: "อยู่ใน Pool" },
+              { value: "nominated", label: "เสนอชื่อเข้า Pool" },
+              { value: "on-watch", label: "เฝ้าระวังรักษาตัว" },
+            ]}
+            className="w-40"
           />
         </div>
         <Button
           variant="primary"
           leftIcon={<Plus className="h-4 w-4" />}
-          onClick={() => setAddOpen(true)}
+          onClick={openCreateModal}
         >
           เสนอชื่อเข้า Talent Pool
         </Button>
       </div>
 
-      {/* Clear Hierarchy Guide (Highest -> Lowest) */}
+      {/* Hierarchy Guide */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
         <span className="font-semibold text-[#475569]">ลำดับระดับกลุ่ม Talent (สูงสุด → ฐานหลัก):</span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -227,6 +368,7 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
         </div>
       </div>
 
+      {/* Table */}
       {paged.length === 0 ? (
         <EmptyState
           icon={<FolderOpen className="h-6 w-6" />}
@@ -238,12 +380,12 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[24%]">รหัส / พนักงาน</TableHead>
+                <TableHead className="w-[22%]">พนักงาน / ตำแหน่งปัจจุบัน</TableHead>
                 <TableHead className="w-[14%] text-center">กลุ่ม Talent</TableHead>
-                <TableHead className="w-[22%]">ตำแหน่งเป้าหมายถัดไป</TableHead>
-                <TableHead className="w-[14%] text-center">ความเสี่ยงลาออก</TableHead>
+                <TableHead className="w-[23%]">เป้าหมายถัดไป & 9-Box</TableHead>
+                <TableHead className="w-[13%] text-center">ความเสี่ยงลาออก</TableHead>
                 <TableHead className="w-[14%] text-center">สถานะ</TableHead>
-                <TableHead className="w-[12%] text-center">จัดการ</TableHead>
+                <TableHead className="w-[14%] text-center">จัดการ</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -251,35 +393,48 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
                 const tierMeta = TIER_META[item.tier];
                 const riskMeta = RISK_META[item.retentionRisk];
                 const statusMeta = STATUS_META[item.status];
+
                 return (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <span className="inline-block rounded-md bg-[#F3F0FF] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#7C6CF6]">
-                        {item.code}
-                      </span>
-                      <div className="mt-1 font-semibold text-[#1E293B]">{item.employeeName}</div>
-                      <div className="text-xs text-[#64748B]">
-                        {item.position} • {item.department}
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-block rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#475569]">
+                          {item.code}
+                        </span>
+                        <span className="font-semibold text-[#1E293B]">{item.employeeName}</span>
                       </div>
+                      <div className="mt-1 text-xs text-[#64748B]">{item.position}</div>
+                      <div className="text-[11px] text-[#94A3B8]">{item.department}</div>
                     </TableCell>
+
                     <TableCell className="text-center">
                       <Tooltip title={item.tier} content={tierMeta.hint}>
                         <Badge variant={tierMeta.variant}>{item.tier}</Badge>
                       </Tooltip>
                     </TableCell>
+
                     <TableCell>
                       <div className="font-medium text-[#1E293B]">{item.targetNextRole}</div>
-                      <Tooltip content={`ตำแหน่งบน 9-Box Grid: ผลงานระดับ ${item.performance}/3 และศักยภาพระดับ ${item.potential}/3`}>
-                        <div className="inline-block cursor-help text-xs text-[#94A3B8]">
+                      <Tooltip
+                        content={`ตำแหน่งบน 9-Box Grid: ผลงานระดับ ${item.performance}/3 และศักยภาพระดับ ${item.potential}/3`}
+                      >
+                        <div className="mt-0.5 inline-block cursor-help text-[11px] text-[#64748B]">
                           Perf {item.performance}/3 • Potential {item.potential}/3
                         </div>
                       </Tooltip>
+                      {item.retentionPlan && item.retentionRisk !== "low" && (
+                        <div className="mt-0.5 text-[11px] text-rose-600 line-clamp-1">
+                          Retention: {item.retentionPlan}
+                        </div>
+                      )}
                     </TableCell>
+
                     <TableCell className="text-center">
                       <Tooltip title={`ความเสี่ยงการลาออก: ${riskMeta.label}`} content={riskMeta.hint}>
                         <Badge variant={riskMeta.variant}>{riskMeta.label}</Badge>
                       </Tooltip>
                     </TableCell>
+
                     <TableCell className="text-center">
                       <Tooltip title={statusMeta.label} content={statusMeta.hint}>
                         <Badge variant={statusMeta.variant} dot>
@@ -287,25 +442,55 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
                         </Badge>
                       </Tooltip>
                     </TableCell>
+
                     <TableCell>
-                      <div className="flex items-center justify-center">
-                        {item.status === "nominated" ? (
-                          <Tooltip content="ยืนยันรับพนักงานเข้าสู่ทะเบียน Talent Pool">
+                      <div className="flex items-center justify-center gap-1">
+                        <Tooltip content="ดูโปรไฟล์ Talent และแผนรักษาบุคลากร">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setViewTarget(item)}
+                            className="h-8 w-8 p-0"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[#64748B]" />
+                          </Button>
+                        </Tooltip>
+
+                        {item.status === "nominated" && (
+                          <Tooltip content="อนุมัติรับเข้าทะเบียน Talent Pool">
                             <Button
                               size="sm"
                               variant="primary"
-                              leftIcon={<UserCheck className="h-3.5 w-3.5" />}
+                              leftIcon={<UserCheck className="h-3 w-3" />}
                               onClick={() => handleConfirmPool(item)}
-                              className="w-[100px] justify-center"
+                              className="h-8 px-2 text-xs"
                             >
-                              รับเข้า Pool
+                              รับเข้า
                             </Button>
                           </Tooltip>
-                        ) : (
-                          <span className="inline-flex w-[100px] items-center justify-center text-xs font-medium text-[#64748B]">
-                            ยืนยันแล้ว
-                          </span>
                         )}
+
+                        <Tooltip content="แก้ไขกลุ่ม Talent / คะแนน 9-Box / แผนรักษาตัว">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => openEditModal(item)}
+                            className="h-8 w-8 p-0"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-[#64748B]" />
+                          </Button>
+                        </Tooltip>
+
+                        <Tooltip content="ถอดรายชื่อออกจาก Talent Pool">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDeleteTarget(item)}
+                            className="h-8 w-8 p-0 text-rose-500 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </Tooltip>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -325,65 +510,305 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
         />
       )}
 
+      {/* ---------------------------------------------------------------- */}
+      {/* Nominate / Edit Talent Modal                                     */}
+      {/* ---------------------------------------------------------------- */}
       <Modal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="เสนอชื่อพนักงานเข้า Talent Pool"
-        size="md"
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={
+          editing
+            ? `แก้ไขข้อมูล Talent — ${editing.employeeName} (${editing.code})`
+            : "เสนอชื่อพนักงานเข้าทะเบียน Talent Pool"
+        }
+        description="ระบุกลุ่ม Talent, คะแนนประเมิน 9-Box, ความเสี่ยงลาออก และเหตุผลประกอบการเสนอชื่อ"
+        size="lg"
         footer={
-          <>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
               ยกเลิก
             </Button>
             <Button
               variant="primary"
               leftIcon={<CheckCircle2 className="h-4 w-4" />}
-              onClick={handleAdd}
-              disabled={!formName.trim()}
+              onClick={handleSave}
+              disabled={!formNextRole.trim() || !formReason.trim()}
             >
-              บันทึกการเสนอชื่อ
+              {editing ? "บันทึกการแก้ไข" : "บันทึกการเสนอชื่อ"}
             </Button>
-          </>
+          </div>
         }
       >
-        <div className="space-y-3.5">
-          <Input
-            label="ชื่อพนักงาน"
-            placeholder="เช่น พีรพล กิตติวัฒน์"
-            value={formName}
-            onChange={(e) => setFormName(e.target.value)}
-          />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label="ตำแหน่งปัจจุบัน"
-              value={formPosition}
-              onChange={(e) => setFormPosition(e.target.value)}
-            />
-            <Input
-              label="แผนก"
-              value={formDept}
-              onChange={(e) => setFormDept(e.target.value)}
-            />
+        <div className="space-y-4 text-xs">
+          {/* Employee & Dept */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <Select
+                label="เลือกพนักงาน (Employee)"
+                required
+                searchable
+                disabled={Boolean(editing)}
+                searchPlaceholder="ค้นหาชื่อ หรือรหัส..."
+                value={formEmpCode}
+                onChange={(v) => {
+                  setFormEmpCode(v);
+                  const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === v);
+                  if (emp) {
+                    setFormPosition(emp.position);
+                    setFormDept(emp.department);
+                    setFormNominatedBy(emp.managerName || "หัวหน้าสายงาน");
+                  }
+                }}
+                options={HRM_EMPLOYEES_REF.map((e) => ({
+                  value: e.employeeCode,
+                  label: `${e.employeeCode} — ${e.name} (${e.position})`,
+                }))}
+              />
+            </div>
+            <Input label="แผนกสังกัด (HRM)" value={formDept} disabled />
           </div>
+
+          {/* Tier & Target Next Role */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select
-              label="กลุ่ม Talent"
+              label="กลุ่มระดับ Talent (Tier)"
+              required
               value={formTier}
               onChange={(v) => setFormTier(v as TalentTier)}
               options={[
-                { value: "HiPo", label: "HiPo (High Potential)" },
-                { value: "Key Talent", label: "Key Talent" },
-                { value: "Emerging Talent", label: "Emerging Talent" },
+                { value: "HiPo", label: "1. HiPo (High Potential)" },
+                { value: "Key Talent", label: "2. Key Talent" },
+                { value: "Emerging Talent", label: "3. Emerging Talent" },
+                { value: "Core Performer", label: "4. Core Performer" },
               ]}
             />
             <Input
-              label="ตำแหน่งเป้าหมายถัดไป"
-              placeholder="เช่น Product Manager"
+              label="ตำแหน่งเป้าหมายถัดไป (Target Next Role)"
+              required
+              placeholder="เช่น Engineering Team Lead / Head of Product"
               value={formNextRole}
               onChange={(e) => setFormNextRole(e.target.value)}
             />
           </div>
+
+          {/* 9-Box Scores & Retention Risk */}
+          <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3.5 space-y-3">
+            <div className="font-semibold text-[#1E293B]">
+              คะแนนประเมิน 9-Box Grid & ความเสี่ยงการลาออก
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Select
+                label="ผลงาน (Performance)"
+                required
+                value={String(formPerf)}
+                onChange={(v) => setFormPerf(Number(v) as NineBoxScore)}
+                options={SCORE_OPTIONS}
+              />
+              <Select
+                label="ศักยภาพ (Potential)"
+                required
+                value={String(formPot)}
+                onChange={(v) => setFormPot(Number(v) as NineBoxScore)}
+                options={SCORE_OPTIONS}
+              />
+              <Select
+                label="ความเสี่ยงลาออก (Retention Risk)"
+                required
+                value={formRisk}
+                onChange={(v) => setFormRisk(v as RetentionRisk)}
+                options={[
+                  { value: "low", label: "ความเสี่ยงต่ำ (Low)" },
+                  { value: "medium", label: "ปานกลาง (Medium)" },
+                  { value: "high", label: "เสี่ยงสูง (High — เฝ้าระวัง)" },
+                ]}
+              />
+            </div>
+          </div>
+
+          {/* Status & Nominated By */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label="ผู้เสนอชื่อ / หัวหน้าสายงาน (Nominated By)"
+              value={formNominatedBy}
+              onChange={(e) => setFormNominatedBy(e.target.value)}
+            />
+            {editing && (
+              <Select
+                label="สถานะในทะเบียน Talent Pool"
+                value={formStatus}
+                onChange={(v) => setFormStatus(v as TalentPoolStatus)}
+                options={[
+                  { value: "active", label: "อยู่ใน Pool (Active)" },
+                  { value: "on-watch", label: "เฝ้าระวังรักษาตัว (On Watch)" },
+                  { value: "nominated", label: "รอคณะกรรมการอนุมัติ (Nominated)" },
+                ]}
+              />
+            )}
+          </div>
+
+          {/* Nomination Justification */}
+          <div className="space-y-1.5">
+            <label className="block font-semibold text-[#334155]">
+              เหตุผลและผลงานโดดเด่นประกอบการเสนอชื่อ <span className="text-[#DC2626]">*</span>
+            </label>
+            <textarea
+              rows={2}
+              value={formReason}
+              onChange={(e) => setFormReason(e.target.value)}
+              placeholder="ระบุผลงานสำคัญ ความสามารถในการเรียนรู้ (Learning Agility) และศักยภาพในการเติบโต..."
+              className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+            />
+          </div>
+
+          {/* Retention Plan (Highlighted when Medium / High Risk) */}
+          <div
+            className={`space-y-1.5 rounded-xl border p-3 ${
+              formRisk === "high"
+                ? "border-rose-200 bg-rose-50/50"
+                : "border-[#E2E8F0] bg-white"
+            }`}
+          >
+            <label className="flex items-center gap-1.5 font-semibold text-[#334155]">
+              {formRisk === "high" && <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />}
+              <span>แผนการดูแลและรักษาบุคลากร (Retention Action Plan)</span>
+            </label>
+            <textarea
+              rows={2}
+              value={formRetentionPlan}
+              onChange={(e) => setFormRetentionPlan(e.target.value)}
+              placeholder="เช่น มอบหมายโปรเจกต์ท้าทาย, ทบทวน Career Path หรือจัด Executive Coaching..."
+              className="w-full rounded-lg border border-[#E2E8F0] bg-white p-2.5 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+            />
+          </div>
         </div>
+      </Modal>
+
+      {/* ---------------------------------------------------------------- */}
+      {/* View Talent Profile Modal                                        */}
+      {/* ---------------------------------------------------------------- */}
+      <Modal
+        open={Boolean(viewTarget)}
+        onClose={() => setViewTarget(null)}
+        title={viewTarget ? `โปรไฟล์ Talent — ${viewTarget.code}` : "โปรไฟล์ Talent"}
+        description={
+          viewTarget
+            ? `${viewTarget.employeeName} (${viewTarget.employeeCode}) • ${viewTarget.position}`
+            : undefined
+        }
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setViewTarget(null)}>
+              ปิดหน้าต่าง
+            </Button>
+            {viewTarget && (
+              <Button
+                variant="primary"
+                leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                onClick={() => {
+                  const target = viewTarget;
+                  setViewTarget(null);
+                  openEditModal(target);
+                }}
+              >
+                แก้ไขข้อมูล Talent
+              </Button>
+            )}
+          </div>
+        }
+      >
+        {viewTarget && (
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-3 gap-3 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3.5 text-center">
+              <div>
+                <div className="text-[#64748B]">กลุ่ม Talent</div>
+                <div className="mt-1">
+                  <Badge variant={TIER_META[viewTarget.tier].variant}>{viewTarget.tier}</Badge>
+                </div>
+              </div>
+              <div>
+                <div className="text-[#64748B]">9-Box (Perf / Pot)</div>
+                <div className="mt-1 font-bold text-sm text-[#1E293B]">
+                  {viewTarget.performance}/3 • {viewTarget.potential}/3
+                </div>
+              </div>
+              <div>
+                <div className="text-[#64748B]">ความเสี่ยงลาออก</div>
+                <div className="mt-1">
+                  <Badge variant={RISK_META[viewTarget.retentionRisk].variant}>
+                    {RISK_META[viewTarget.retentionRisk].label}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] p-4 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <span className="text-[#64748B] block">ตำแหน่งเป้าหมายถัดไป:</span>
+                  <div className="mt-0.5 font-semibold text-[#2563EB]">
+                    {viewTarget.targetNextRole}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[#64748B] block">ผู้เสนอชื่อ:</span>
+                  <div className="mt-0.5 font-medium text-[#1E293B]">
+                    {viewTarget.nominatedBy || "—"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-[#EEF2F6]">
+                <span className="text-[#64748B] block">เหตุผลและผลงานประกอบการเสนอชื่อ:</span>
+                <p className="mt-1 rounded-lg bg-[#F8FAFC] p-2.5 text-[#334155] leading-relaxed">
+                  {viewTarget.nominationReason || "ไม่ได้ระบุรายละเอียด"}
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-[#EEF2F6]">
+                <span className="flex items-center gap-1 text-[#64748B]">
+                  <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
+                  <span>แผนการดูแลและรักษาบุคลากร (Retention Plan):</span>
+                </span>
+                <p className="mt-1 rounded-lg bg-[#F8FAFC] p-2.5 text-[#334155] leading-relaxed">
+                  {viewTarget.retentionPlan || "ยังไม่ได้กำหนดแผนรักษาบุคลากรเพิ่มเติม"}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ---------------------------------------------------------------- */}
+      {/* Delete Confirmation Modal                                        */}
+      {/* ---------------------------------------------------------------- */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="ยืนยันการถอดรายชื่อออกจาก Talent Pool"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              ยกเลิก
+            </Button>
+            <Button variant="danger" onClick={handleConfirmDelete}>
+              ยืนยันการถอดรายชื่อ
+            </Button>
+          </div>
+        }
+      >
+        {deleteTarget && (
+          <div className="space-y-2 text-xs text-[#475569]">
+            <p>
+              คุณต้องการถอดรายชื่อ <strong>{deleteTarget.employeeName}</strong> (
+              {deleteTarget.code}) ออกจากทะเบียน Talent Pool ใช่หรือไม่?
+            </p>
+            <p className="text-[#94A3B8]">
+              รายชื่อนี้จะถูกนำออกจากมุมมอง 9-Box Grid ของทะเบียน Talent ด้วย
+            </p>
+          </div>
+        )}
       </Modal>
     </div>
   );

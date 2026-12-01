@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Award, Eye, FolderOpen, Plus, Printer } from "lucide-react";
+import { formatCurrentThaiDate } from "@/utils/thaiDate";
 import {
   Badge,
   Button,
@@ -24,6 +25,7 @@ import type {
   CertificateStatus,
   LmsCertificateItem,
 } from "@/data/mock/lmsAssessment";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 
 interface CertificateManagementPanelProps {
   items: LmsCertificateItem[];
@@ -54,9 +56,10 @@ export function CertificateManagementPanel({
   const [previewCert, setPreviewCert] = useState<LmsCertificateItem | null>(null);
   const [issueModalOpen, setIssueModalOpen] = useState(false);
 
-  const [empName, setEmpName] = useState("");
-  const [empCode, setEmpCode] = useState("EMP-1130");
-  const [department, setDepartment] = useState("ฝ่ายวิศวกรรมซอฟต์แวร์");
+  const [empCode, setEmpCode] = useState(HRM_EMPLOYEES_REF[2].employeeCode);
+  const [empName, setEmpName] = useState(HRM_EMPLOYEES_REF[2].name);
+  const [department, setDepartment] = useState(HRM_EMPLOYEES_REF[2].department);
+  const [position, setPosition] = useState(HRM_EMPLOYEES_REF[2].position);
   const [courseTitle, setCourseTitle] = useState("Generative AI Essentials for Everyday Work");
   const [score, setScore] = useState("92");
 
@@ -88,8 +91,8 @@ export function CertificateManagementPanel({
       position: "พนักงาน",
       courseTitle: courseTitle.trim() || "หลักสูตรออนไลน์",
       score: Math.min(100, Math.max(80, Number(score) || 90)),
-      issuedDate: "วันนี้",
-      expiryDate: "1 ปีถัดไป",
+      issuedDate: formatCurrentThaiDate(),
+      expiryDate: formatCurrentThaiDate(1),
       status: "valid",
     };
     onChange([created, ...items]);
@@ -278,26 +281,29 @@ export function CertificateManagementPanel({
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input
-              label="รหัสพนักงาน"
-              value={empCode}
-              onChange={(e) => setEmpCode(e.target.value)}
-            />
-            <div className="sm:col-span-2">
-              <Input
-                label="ชื่อ–นามสกุลพนักงาน"
-                placeholder="เช่น กิตติศักดิ์ วงศ์สุวรรณ"
-                value={empName}
-                onChange={(e) => setEmpName(e.target.value)}
-                required
-              />
-            </div>
-          </div>
+          <Select
+            label="เลือกพนักงาน (Employee)"
+            searchable
+            searchPlaceholder="ค้นหาชื่อ หรือรหัส..."
+            value={empCode}
+            onChange={(code) => {
+              setEmpCode(code);
+              const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === code);
+              if (emp) {
+                setEmpName(emp.name);
+                setDepartment(emp.department);
+                setPosition(emp.position);
+              }
+            }}
+            options={HRM_EMPLOYEES_REF.map((e) => ({
+              value: e.employeeCode,
+              label: `${e.name} (${e.employeeCode}) — ${e.department}`,
+            }))}
+          />
           <Input
-            label="แผนก"
+            label="แผนก (ดึงอัตโนมัติ)"
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
+            disabled
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">

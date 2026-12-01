@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Bell, CheckCircle2, Star, ThumbsDown, ThumbsUp } from "lucide-react";
 import {
   Badge,
@@ -138,6 +139,15 @@ export function MssTeamLmsPanel({
   team: MssTeamMember[];
   onNotify: (msg: string) => void;
 }) {
+  const [remindedIds, setRemindedIds] = useState<string[]>([]);
+
+  const handleRemind = (m: MssTeamMember) => {
+    if (!remindedIds.includes(m.id)) {
+      setRemindedIds((prev) => [...prev, m.id]);
+    }
+    onNotify(`ส่งการแจ้งเตือนเรียนคอร์ส LMS ให้ ${m.name} เรียบร้อยแล้ว`);
+  };
+
   return (
     <TableContainer>
       <Table>
@@ -211,17 +221,31 @@ export function MssTeamLmsPanel({
               <TableCell>
                 <div className="flex items-center justify-center">
                   {m.lmsProgress < 100 ? (
-                    <Tooltip content={`ส่งข้อความแจ้งเตือนการเรียน LMS ไปยัง ${m.name}`}>
+                    <Tooltip
+                      content={
+                        remindedIds.includes(m.id)
+                          ? `ส่งแจ้งเตือนไปยัง ${m.name} แล้ว`
+                          : `ส่งข้อความแจ้งเตือนการเรียน LMS ไปยัง ${m.name}`
+                      }
+                    >
                       <Button
                         size="sm"
                         variant="outline"
-                        leftIcon={<Bell className="h-3.5 w-3.5" />}
-                        onClick={() =>
-                          onNotify(`ส่งการแจ้งเตือนเรียนคอร์ส LMS ให้ ${m.name} เรียบร้อยแล้ว`)
+                        leftIcon={
+                          remindedIds.includes(m.id) ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <Bell className="h-3.5 w-3.5" />
+                          )
                         }
-                        className="w-[116px] justify-center"
+                        onClick={() => handleRemind(m)}
+                        className={`w-[124px] justify-center ${
+                          remindedIds.includes(m.id)
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : ""
+                        }`}
                       >
-                        ส่งแจ้งเตือน
+                        {remindedIds.includes(m.id) ? "แจ้งเตือนแล้ว" : "ส่งแจ้งเตือน"}
                       </Button>
                     </Tooltip>
                   ) : (

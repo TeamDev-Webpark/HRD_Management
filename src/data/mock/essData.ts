@@ -7,6 +7,11 @@ export interface EssGoalItem {
   progress: number;
   selfScore: number | null;
   status: "on-track" | "completed" | "needs-attention";
+  actualResult?: string;
+  evidenceLink?: string;
+  challengesNote?: string;
+  managerScore?: number | null;
+  managerFeedback?: string;
 }
 
 export interface EssSkillItem {
@@ -86,6 +91,11 @@ export const INITIAL_ESS_GOALS: EssGoalItem[] = [
     progress: 85,
     selfScore: 4.5,
     status: "on-track",
+    actualResult: "ปรับปรุง Caching Layer และ Optimise Database Query ทำให้ P95 Response time ลดลงมาอยู่ที่ 165 ms",
+    evidenceLink: "https://grafana.internal/dashboard/core-api-p95",
+    challengesNote: "พบปัญหา Legacy query ในส่วน Reporting ต้องทำ Index เพิ่มเติม",
+    managerScore: 4.5,
+    managerFeedback: "ผลงานดีมาก แก้ปัญหาได้ตรงจุด แนะนำให้แชร์แนวทางทำ Query Optimisation ให้ทีมอื่นด้วย",
   },
   {
     id: "EG-02",
@@ -96,6 +106,11 @@ export const INITIAL_ESS_GOALS: EssGoalItem[] = [
     progress: 100,
     selfScore: 4.8,
     status: "completed",
+    actualResult: "ระบบ Auth v2 ขึ้น Production สำเร็จทั้ง Web และ Mobile App ราบรื่น ไม่มี Downtime",
+    evidenceLink: "https://confluence.internal/release-v2-auth-report",
+    challengesNote: "มีการประสานงานกับทีม Mobile ที่ตารางปล่อยแอปคลาดเคลื่อน แต่แก้ปัญหาได้ทัน",
+    managerScore: 5.0,
+    managerFeedback: "ความเป็นผู้นำในการประสานงาน 3 ทีมยอดเยี่ยมมาก เป็นต้นแบบที่ดี",
   },
   {
     id: "EG-03",
@@ -106,6 +121,11 @@ export const INITIAL_ESS_GOALS: EssGoalItem[] = [
     progress: 65,
     selfScore: null,
     status: "needs-attention",
+    actualResult: "ทำ Code Review สม่ำเสมอเฉลี่ย 1.5 ครั้ง/สัปดาห์ แต่ช่วง Q3 มีงานด่วนทำให้เว้นช่วงไป",
+    evidenceLink: "https://github.internal/team/pulls?q=reviewed-by:EMP-1024",
+    challengesNote: "ภาระงานโปรเจกต์ Auth ด่วนทับซ้อน ทำให้เวลาโค้ชชิ่งลดลง",
+    managerScore: null,
+    managerFeedback: undefined,
   },
 ];
 

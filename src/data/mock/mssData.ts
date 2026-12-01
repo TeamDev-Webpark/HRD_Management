@@ -13,6 +13,11 @@ export interface MssTeamMember {
   lmsProgress: number;
   trainingHours: number;
   talentNominated: boolean;
+  managerFeedback?: string;
+  strengths?: string;
+  developmentAreas?: string;
+  oneOnOneCompleted?: boolean;
+  oneOnOneDate?: string;
 }
 
 export interface MssTrainingApprovalItem {
@@ -50,6 +55,11 @@ export const INITIAL_MSS_TEAM: MssTeamMember[] = [
     lmsProgress: 85,
     trainingHours: 24,
     talentNominated: true,
+    managerFeedback: "ผลงานโดดเด่นมาก โดยเฉพาะการปรับปรุงประสิทธิภาพระบบ Core API และความเป็นผู้นำในงานโปรเจกต์ Auth",
+    strengths: "System Architecture, Problem Solving, Code Quality",
+    developmentAreas: "People Management และการมอบหมายงานให้ Junior เพิ่มขึ้น",
+    oneOnOneCompleted: true,
+    oneOnOneDate: "28 พ.ย. 2569",
   },
   {
     id: "TM-02",
@@ -66,6 +76,7 @@ export const INITIAL_MSS_TEAM: MssTeamMember[] = [
     lmsProgress: 100,
     trainingHours: 32,
     talentNominated: true,
+    oneOnOneCompleted: false,
   },
   {
     id: "TM-03",

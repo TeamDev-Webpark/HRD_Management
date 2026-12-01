@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { formatCurrentThaiDate } from "@/utils/thaiDate";
+import { usePersistentState } from "@/utils/usePersistentState";
 import {
   AlertTriangle,
   Award,
@@ -11,6 +13,8 @@ import {
   Clock,
   Download,
   FileArchive,
+  FileText,
+  FolderOpen,
   HelpCircle,
   Layers,
   MonitorPlay,
@@ -38,8 +42,10 @@ import { LmsLessonsPanel } from "./LmsLessonsPanel";
 import { LmsMaterialsPanel } from "./LmsMaterialsPanel";
 import { OnlineAssessmentPanel } from "./OnlineAssessmentPanel";
 import { QuestionBankPanel } from "./QuestionBankPanel";
+import { UnifiedLmsContentPanel } from "./UnifiedLmsContentPanel";
 
 type LmsTabKey =
+  | "content"
   | "courses"
   | "lessons"
   | "materials"
@@ -55,23 +61,11 @@ const LMS_TABS: {
   description: string;
 }[] = [
   {
-    key: "courses",
-    label: "ห้องเรียนออนไลน์ (E-Learning)",
-    labelEn: "Online Classroom",
+    key: "content",
+    label: "คลังบทเรียนและสื่อการเรียนรู้",
+    labelEn: "Learning Content & Media Hub",
     description:
-      "เรียนผ่านวิดีโอแบบโต้ตอบพร้อมจุดถามคำถามระหว่างคลิป สอบวัดผลปลายภาค และรับใบรับรอง E-Certificate ทันที",
-  },
-  {
-    key: "lessons",
-    label: "จัดการบทเรียน",
-    labelEn: "Lesson Management",
-    description: "วางโครงสร้างลำดับบทเรียน วิดีโอบรรยาย เอกสาร เวิร์กช็อป และแบบทดสอบประจำคอร์ส",
-  },
-  {
-    key: "materials",
-    label: "สื่อการเรียนรู้",
-    labelEn: "Learning Materials",
-    description: "คลังไฟล์ประกอบการเรียน PDF, วิดีโอ MP4, สไลด์ และชุดสื่อโต้ตอบ SCORM",
+      "ศูนย์รวมคอร์สออนไลน์ วิดีโอบรรยาย เอกสารคู่มือ สไลด์ และสื่อโต้ตอบ SCORM แยกตามประเภทสื่ออย่างเป็นระบบในจุดเดียว",
   },
   {
     key: "questions",
@@ -100,170 +94,203 @@ const LMS_TABS: {
 ];
 
 export function LmsWorkspace() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const { role } = useLayout();
-  const tabParam = searchParams.get("tab") as LmsTabKey | null;
-  const requestedMeta = LMS_TABS.find((t) => t.key === tabParam) ?? LMS_TABS[0];
+  const { role, currentUser } = useLayout();
+  const rawTab = searchParams.get("tab");
+  const normalizedKey: LmsTabKey =
+    rawTab === "courses" || rawTab === "lessons" || rawTab === "materials" || !rawTab
+      ? "content"
+      : (rawTab as LmsTabKey);
+
+  const requestedMeta = LMS_TABS.find((t) => t.key === normalizedKey) ?? LMS_TABS[0];
   const activeMeta = role === "employee" ? LMS_TABS[0] : requestedMeta;
   const activeTab: LmsTabKey = activeMeta.key;
 
   const [toast, setToast] = useState<string | null>(null);
-  const [elearningCourses, setElearningCourses] = useState(INITIAL_ELEARNING_COURSES);
+  const [elearningCourses, setElearningCourses] = usePersistentState("hrd_lms_elearning_v1", INITIAL_ELEARNING_COURSES);
   const [catalogCourses] = useState(INITIAL_LMS_COURSES);
-  const [lessons, setLessons] = useState(INITIAL_LMS_LESSONS);
-  const [materials, setMaterials] = useState(INITIAL_LMS_MATERIALS);
-  const [questions, setQuestions] = useState(INITIAL_QUESTION_BANK);
-  const [assessments, setAssessments] = useState(INITIAL_ONLINE_ASSESSMENTS);
-  const [progressList] = useState(INITIAL_LEARNING_PROGRESS);
-  const [certificates, setCertificates] = useState(INITIAL_LMS_CERTIFICATES);
+  const [lessons, setLessons] = usePersistentState("hrd_lms_lessons_v1", INITIAL_LMS_LESSONS);
+  const [materials, setMaterials] = usePersistentState("hrd_lms_materials_v1", INITIAL_LMS_MATERIALS);
+  const [questions, setQuestions] = usePersistentState("hrd_lms_questions_v1", INITIAL_QUESTION_BANK);
+  const [assessments, setAssessments] = usePersistentState("hrd_lms_assessments_v1", INITIAL_ONLINE_ASSESSMENTS);
+  const [progressList, setProgressList] = usePersistentState("hrd_lms_progress_v1", INITIAL_LEARNING_PROGRESS);
+  const [certificates, setCertificates] = usePersistentState("hrd_lms_certs_v1", INITIAL_LMS_CERTIFICATES);
+  const [classroomCourseId, setClassroomCourseId] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
   };
 
+  const handleCompleteExam = (
+    assessment: (typeof assessments)[0],
+    score: number,
+    passed: boolean
+  ) => {
+    // 1. Update Assessment Statistics
+    setAssessments((prev) =>
+      prev.map((a) => {
+        if (a.id !== assessment.id) return a;
+        const nextAttempts = a.attemptsCount + 1;
+        const currentPassedCount = Math.round((a.passRate / 100) * a.attemptsCount);
+        const nextPassedCount = currentPassedCount + (passed ? 1 : 0);
+        const nextPassRate = Math.round((nextPassedCount / nextAttempts) * 100);
+        return {
+          ...a,
+          attemptsCount: nextAttempts,
+          passRate: nextPassRate,
+        };
+      })
+    );
+
+    // 2. Update Learning Progress
+    setProgressList((prev) => {
+      const exists = prev.find((p) => p.courseTitle === assessment.courseTitle);
+      if (exists) {
+        return prev.map((p) =>
+          p.courseTitle === assessment.courseTitle
+            ? {
+                ...p,
+                progressPct: passed ? 100 : Math.max(p.progressPct, 80),
+                completedLessons: passed ? p.totalLessons : p.completedLessons,
+                examScore: score,
+                status: passed ? "completed" : "in-progress",
+                lastActive: "เมื่อสักครู่",
+              }
+            : p
+        );
+      }
+      return [
+        {
+          id: `PROG-${Date.now()}`,
+          employeeCode: currentUser?.employeeCode || "EMP-1002",
+          employeeName: currentUser?.name || "สมชาย ประเสริฐ",
+          department: currentUser?.department || "Digital Marketing",
+          courseTitle: assessment.courseTitle,
+          completedLessons: passed ? 6 : 5,
+          totalLessons: 6,
+          progressPct: passed ? 100 : 80,
+          examScore: score,
+          lastActive: "เมื่อสักครู่",
+          status: passed ? "completed" : "in-progress",
+        },
+        ...prev,
+      ];
+    });
+
+    // 3. Issue Certificate if passed
+    if (passed) {
+      const newCertId = `CRT-${Date.now()}`;
+      const newCertCode = `CERT-2569-${String(490 + certificates.length)}`;
+      setCertificates((prev) => [
+        {
+          id: newCertId,
+          certCode: newCertCode,
+          employeeCode: currentUser?.employeeCode || "EMP-1002",
+          employeeName: currentUser?.name || "สมชาย ประเสริฐ",
+          department: currentUser?.department || "Digital Marketing",
+          position: "Senior Specialist",
+          courseTitle: assessment.courseTitle,
+          score,
+          issuedDate: formatCurrentThaiDate(),
+          expiryDate: formatCurrentThaiDate(1),
+          status: "valid",
+        },
+        ...prev,
+      ]);
+      showToast(`ยินดีด้วย! คุณสอบผ่าน "${assessment.title}" (${score}%) และได้รับใบประกาศนียบัตรแล้ว`);
+    } else {
+      showToast(`บันทึกผลการทำแบบทดสอบ "${assessment.title}" (${score}%) แล้ว`);
+    }
+  };
+
+  const handleCompleteCourseExam = (courseTitle: string, score: number) => {
+    // Update progress
+    setProgressList((prev) =>
+      prev.map((p) =>
+        p.courseTitle === courseTitle
+          ? {
+              ...p,
+              progressPct: 100,
+              completedLessons: p.totalLessons,
+              examScore: score,
+              status: "completed",
+              lastActive: "เมื่อสักครู่",
+            }
+          : p
+      )
+    );
+
+    // Issue certificate
+    const newCertId = `CRT-${Date.now()}`;
+    const newCertCode = `CERT-2569-${String(490 + certificates.length)}`;
+    setCertificates((prev) => [
+      {
+        id: newCertId,
+        certCode: newCertCode,
+        employeeCode: currentUser?.employeeCode || "EMP-1002",
+        employeeName: currentUser?.name || "สมชาย ประเสริฐ",
+        department: currentUser?.department || "Digital Marketing",
+        position: "Senior Specialist",
+        courseTitle,
+        score,
+        issuedDate: formatCurrentThaiDate(),
+        expiryDate: formatCurrentThaiDate(1),
+        status: "valid",
+      },
+      ...prev,
+    ]);
+    showToast(`ยินดีด้วย! คุณเรียนจบหลักสูตร "${courseTitle}" และได้รับใบประกาศนียบัตรแล้ว`);
+  };
+
   const renderContextualKpis = () => {
-    if (activeTab === "courses") {
-      const passedCount = elearningCourses.filter(
-        (c) => c.myRecord?.status === "completed" && c.myRecord.passed
-      ).length;
-      const remainingCount = elearningCourses.length - passedCount;
+    if (
+      activeTab === "content" ||
+      activeTab === "courses" ||
+      activeTab === "lessons" ||
+      activeTab === "materials"
+    ) {
+      const elearningCount = elearningCourses.length;
       const totalHours = elearningCourses.reduce((s, c) => s + c.durationHours, 0);
-      const pct = elearningCourses.length
-        ? Math.round((passedCount / elearningCourses.length) * 100)
-        : 0;
+
       return (
         <>
           <StatCard
             tone="blue"
-            title="หลักสูตรออนไลน์ทั้งหมด"
-            tooltip="คอร์ส E-Learning ทั้งหมดที่เปิดให้เข้าเรียนและสอบรับใบรับรอง"
-            value={`${elearningCourses.length}`}
+            title="สื่อและบทเรียนทั้งหมด"
+            tooltip="จำนวนสื่อการเรียนรู้ คอร์ส วิดีโอ เอกสาร และสื่อโต้ตอบทั้งหมดในคลัง"
+            value="19"
+            unit="รายการ"
+            icon={<FolderOpen className="h-5 w-5" />}
+            footnote={`ครอบคลุมทั้ง 6 หลักสูตรองค์กร`}
+          />
+          <StatCard
+            tone="purple"
+            title="คอร์ส E-Learning พร้อมสอบ"
+            tooltip="คอร์สออนไลน์เต็มรูปแบบพร้อมจุดถามคำถามระหว่างคลิปและสอบรับใบรับรอง"
+            value={`${elearningCount}`}
             unit="หลักสูตร"
             icon={<MonitorPlay className="h-5 w-5" />}
-            footnote={`เวลารวม ${totalHours} ชั่วโมง`}
+            footnote={`เวลารวม ${totalHours} ชม. พร้อมใบรับรอง`}
           />
           <StatCard
             tone="green"
-            title="เรียนและสอบผ่านแล้ว"
-            tooltip="จำนวนหลักสูตรที่คุณเรียนครบทุกบทและสอบผ่านเกณฑ์ 80% แล้ว"
-            value={`${passedCount}/${elearningCourses.length}`}
-            unit="หลักสูตร"
-            icon={<Award className="h-5 w-5" />}
-            progress={{ percent: pct, label: "ความคืบหน้าของฉัน" }}
-            footnote={`${pct}%`}
-          />
-          <StatCard
-            tone="yellow"
-            title="รอเรียน / รอสอบ"
-            tooltip="หลักสูตรออนไลน์ที่ยังไม่ได้เริ่มเรียนหรือยังสอบไม่ผ่านเกณฑ์"
-            value={`${remainingCount}`}
-            unit="หลักสูตร"
-            icon={<Clock className="h-5 w-5" />}
-            footnote="เกณฑ์สอบผ่าน ≥ 80% พร้อม E-Certificate"
-          />
-          <StatCard
-            tone="purple"
-            title="บทเรียนพร้อมคลิปโต้ตอบ"
-            tooltip="จำนวนบทเรียนรวมจากทุกหลักสูตรที่มีจุดถามคำถามระหว่างคลิป"
-            value={`${elearningCourses.reduce((s, c) => s + c.curriculum.chapters.length, 0)}`}
-            unit="บทเรียน"
-            icon={<BookOpen className="h-5 w-5" />}
-            footnote="ป้องกันการกอข้ามคลิปอัตโนมัติ"
-          />
-        </>
-      );
-    }
-
-    if (activeTab === "lessons") {
-      const mandatoryCount = lessons.filter((l) => l.mandatory).length;
-      const videoCount = lessons.filter((l) => l.contentType === "Video").length;
-      const publishedCount = lessons.filter((l) => l.published).length;
-      const totalMins = lessons.reduce((s, l) => s + l.durationMinutes, 0);
-      return (
-        <>
-          <StatCard
-            tone="blue"
-            title="บทเรียนในระบบทั้งหมด"
-            tooltip="จำนวนบทเรียนที่จัดโครงสร้างไว้ในทุกคอร์สออนไลน์"
-            value={`${lessons.length}`}
-            unit="บทเรียน"
-            icon={<Layers className="h-5 w-5" />}
-            footnote={`เผยแพร่อยู่ ${publishedCount} บทเรียน`}
-          />
-          <StatCard
-            tone="purple"
-            title="บทเรียนวิดีโอบรรยาย"
-            tooltip="บทเรียนรูปแบบวิดีโอ On-Demand รองรับการติดตามเวลาเรียนจริง"
-            value={`${videoCount}`}
+            title="วิดีโอบทเรียน On-Demand"
+            tooltip="คลิปวิดีโอบรรยายเฉพาะหัวข้อความยาว 15-30 นาที เปิดดูได้ทันที"
+            value="5"
             unit="คลิป"
             icon={<PlayCircle className="h-5 w-5" />}
-            footnote={`เวลารวมทุกบท ${totalMins} นาที`}
-          />
-          <StatCard
-            tone="green"
-            title="บทเรียนบังคับเรียน"
-            tooltip="บทเรียนที่กำหนดเงื่อนไขให้ผู้เรียนต้องเรียนครบก่อนรับใบรับรอง"
-            value={`${mandatoryCount}/${lessons.length}`}
-            unit="บทเรียน"
-            icon={<CheckCircle2 className="h-5 w-5" />}
-            footnote="เชื่อมเงื่อนไขออก E-Certificate"
+            footnote="รองรับทั้ง YouTube และ MP4"
           />
           <StatCard
             tone="yellow"
-            title="เวลาเรียนเฉลี่ยต่อบท"
-            tooltip="ความยาวเฉลี่ยของแต่ละบทเรียนในระบบ LMS"
-            value={`${lessons.length ? Math.round(totalMins / lessons.length) : 0}`}
-            unit="นาที / บท"
-            icon={<Clock className="h-5 w-5" />}
-            footnote="ออกแบบแบบ Micro-learning อ่านง่าย"
-          />
-        </>
-      );
-    }
-
-    if (activeTab === "materials") {
-      const activeFiles = materials.filter((m) => m.active).length;
-      const totalDownloads = materials.reduce((s, m) => s + m.downloads, 0);
-      const pdfCount = materials.filter((m) => m.fileType === "PDF" || m.fileType === "PPTX").length;
-      const mediaCount = materials.length - pdfCount;
-      return (
-        <>
-          <StatCard
-            tone="blue"
-            title="สื่อการเรียนรู้ทั้งหมด"
-            tooltip="จำนวนไฟล์เอกสาร วิดีโอ สไลด์ และ SCORM ทั้งหมดในคลังสื่อ"
-            value={`${materials.length}`}
-            unit="ไฟล์"
-            icon={<FileArchive className="h-5 w-5" />}
-            footnote={`เปิดให้ดาวน์โหลด ${activeFiles} ไฟล์`}
-          />
-          <StatCard
-            tone="green"
-            title="ยอดดาวน์โหลดสะสม"
-            tooltip="จำนวนครั้งที่พนักงานดาวน์โหลดหรือเปิดใช้งานสื่อประกอบการเรียน"
-            value={totalDownloads.toLocaleString()}
-            unit="ครั้ง"
-            icon={<Download className="h-5 w-5" />}
-            footnote="อัปเดตสถิติทันทีเมื่อมีการดาวน์โหลด"
-          />
-          <StatCard
-            tone="yellow"
-            title="เอกสาร & สไลด์ (PDF/PPTX)"
-            tooltip="คู่มือประกอบการเรียนและสไลด์นำเสนอสำหรับดาวน์โหลด"
-            value={`${pdfCount}`}
-            unit="ไฟล์"
-            icon={<BookOpen className="h-5 w-5" />}
-            footnote="พร้อมดาวน์โหลดอ่านออฟไลน์"
-          />
-          <StatCard
-            tone="purple"
-            title="วิดีโอ & SCORM Lab"
-            tooltip="สื่อมัลติมีเดีย MP4 และชุดสื่อโต้ตอบมาตรฐาน SCORM"
-            value={`${mediaCount}`}
-            unit="ไฟล์"
-            icon={<PlayCircle className="h-5 w-5" />}
-            footnote="รองรับการสตรีมและโต้ตอบบนเว็บ"
+            title="เอกสาร & สื่อโต้ตอบ (PDF/SCORM)"
+            tooltip="คู่มือปฏิบัติงาน PDF สไลด์นำเสนอ PPTX และชุดแล็บเสมือนจริง SCORM"
+            value="8"
+            unit="ชุดไฟล์"
+            icon={<FileText className="h-5 w-5" />}
+            footnote="พร้อมเปิดอ่านและดาวน์โหลด"
           />
         </>
       );
@@ -487,31 +514,30 @@ export function LmsWorkspace() {
       </div>
 
       {/* Row 2: Active Content */}
-      {activeTab === "courses" ? (
-        <ElearningClassroomPanel
-          courses={elearningCourses}
-          onChange={setElearningCourses}
-          onNotify={showToast}
-        />
+      {activeTab === "content" ||
+      activeTab === "courses" ||
+      activeTab === "lessons" ||
+      activeTab === "materials" ? (
+        classroomCourseId ? (
+          <div className="space-y-4">
+            <ElearningClassroomPanel
+              courses={elearningCourses}
+              onChange={setElearningCourses}
+              onNotify={showToast}
+              initialActiveCourseId={classroomCourseId}
+              onBack={() => setClassroomCourseId(null)}
+              onPassCourseExam={handleCompleteCourseExam}
+            />
+          </div>
+        ) : (
+          <UnifiedLmsContentPanel
+            onEnterElearningCourse={(courseId) => setClassroomCourseId(courseId)}
+            onNotify={showToast}
+          />
+        )
       ) : (
         <Card className="overflow-hidden">
           <CardContent className="p-5 sm:p-6">
-            {activeTab === "lessons" && (
-              <LmsLessonsPanel
-                lessons={lessons}
-                courses={catalogCourses}
-                onChange={setLessons}
-                onNotify={showToast}
-              />
-            )}
-            {activeTab === "materials" && (
-              <LmsMaterialsPanel
-                items={materials}
-                courses={catalogCourses}
-                onChange={setMaterials}
-                onNotify={showToast}
-              />
-            )}
             {activeTab === "questions" && (
               <QuestionBankPanel items={questions} onChange={setQuestions} onNotify={showToast} />
             )}
@@ -520,6 +546,9 @@ export function LmsWorkspace() {
                 items={assessments}
                 onChange={setAssessments}
                 onNotify={showToast}
+                questions={questions}
+                onCompleteExam={handleCompleteExam}
+                onViewCertificates={() => router.push("/lms?tab=certificates")}
               />
             )}
             {activeTab === "progress" && (

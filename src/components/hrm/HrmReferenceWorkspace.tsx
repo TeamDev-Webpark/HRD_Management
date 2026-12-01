@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { formatCurrentThaiDate } from "@/utils/thaiDate";
 import {
   Briefcase,
   Building2,
@@ -72,7 +73,7 @@ export function HrmReferenceWorkspace() {
       const now = new Date();
       const hh = String(now.getHours()).padStart(2, "0");
       const mm = String(now.getMinutes()).padStart(2, "0");
-      setLastSynced(`27 พ.ย. 2569 ${hh}:${mm} น.`);
+      setLastSynced(`${formatCurrentThaiDate()} ${hh}:${mm} น.`);
       setSyncing(false);
       setToastMessage("ซิงค์ข้อมูลพนักงาน โครงสร้างแผนก และตำแหน่งจากระบบ HRM สำเร็จแล้ว");
       setTimeout(() => setToastMessage(null), 3200);
@@ -164,7 +165,7 @@ export function HrmReferenceWorkspace() {
           <p className="text-sm text-[#64748B]">{meta.subtitle}</p>
         </div>
 
-        <Tooltip content="ดึงข้อมูลพนักงาน แผนก และตำแหน่งล่าสุดจากระบบ HRM (Mock Sync)">
+        <Tooltip content="ดึงข้อมูลพนักงาน แผนก และตำแหน่งล่าสุดจากระบบ HRM">
           <Button
             variant="primary"
             leftIcon={<RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />}

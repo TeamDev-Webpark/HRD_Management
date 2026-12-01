@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { usePersistentState } from "@/utils/usePersistentState";
 import {
   Award,
   BookOpen,
@@ -132,19 +133,53 @@ export function TrainingWorkspace() {
 
   const [toast, setToast] = useState<string | null>(null);
 
-  const [needs, setNeeds] = useState(INITIAL_TRAINING_NEEDS);
-  const [courses, setCourses] = useState(INITIAL_COURSE_CATALOG);
-  const [plans, setPlans] = useState(INITIAL_ANNUAL_PLAN);
-  const [budgets, setBudgets] = useState(INITIAL_BUDGET_ALLOCATIONS);
-  const [trainers, setTrainers] = useState(INITIAL_TRAINERS);
-  const [sessions, setSessions] = useState(INITIAL_TRAINING_SESSIONS);
-  const [enrollments, setEnrollments] = useState(INITIAL_ENROLLMENTS);
-  const [attendance, setAttendance] = useState(INITIAL_ATTENDANCE);
-  const [results, setResults] = useState(INITIAL_TRAINING_RESULTS);
+  const [needs, setNeeds] = usePersistentState("hrd_trn_needs_v1", INITIAL_TRAINING_NEEDS);
+  const [courses, setCourses] = usePersistentState("hrd_trn_courses_v1", INITIAL_COURSE_CATALOG);
+  const [plans, setPlans] = usePersistentState("hrd_trn_plans_v1", INITIAL_ANNUAL_PLAN);
+  const [budgets, setBudgets] = usePersistentState("hrd_trn_budgets_v1", INITIAL_BUDGET_ALLOCATIONS);
+  const [trainers, setTrainers] = usePersistentState("hrd_trn_trainers_v1", INITIAL_TRAINERS);
+  const [sessions, setSessions] = usePersistentState("hrd_trn_sessions_v1", INITIAL_TRAINING_SESSIONS);
+  const [enrollments, setEnrollments] = usePersistentState("hrd_trn_enrollments_v1", INITIAL_ENROLLMENTS);
+  const [attendance, setAttendance] = usePersistentState("hrd_trn_attendance_v1", INITIAL_ATTENDANCE);
+  const [results, setResults] = usePersistentState("hrd_trn_results_v1", INITIAL_TRAINING_RESULTS);
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
+  };
+
+  const handleApproveEnrollment = (item: (typeof enrollments)[0]) => {
+    const sess = sessions.find((s) => s.code === item.sessionCode || s.courseTitle === item.courseTitle);
+    if (sess) {
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id === sess.id
+            ? { ...s, enrolled: s.enrolled + 1 }
+            : s
+        )
+      );
+
+      setAttendance((prev) => {
+        const exists = prev.some(
+          (a) => a.sessionId === sess.id && a.employeeCode === item.employeeCode
+        );
+        if (exists) return prev;
+        return [
+          {
+            id: `ATT-${Date.now()}`,
+            sessionId: sess.id,
+            employeeCode: item.employeeCode,
+            employeeName: item.employeeName,
+            department: item.department,
+            position: item.position,
+            status: "present",
+            checkInTime: "08:55 น.",
+            note: "อนุมัติสิทธิ์เข้าอบรมและยืนยันที่นั่งแล้ว",
+          },
+          ...prev,
+        ];
+      });
+    }
   };
 
   // Context-aware KPI calculations per active sub-page
@@ -638,6 +673,7 @@ export function TrainingWorkspace() {
               sessions={sessions}
               onChange={setEnrollments}
               onNotify={showToast}
+              onApproveEnrollment={handleApproveEnrollment}
             />
           )}
           {activeTab === "attendance" && (

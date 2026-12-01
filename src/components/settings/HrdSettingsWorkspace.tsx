@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePersistentState } from "@/utils/usePersistentState";
 import {
   Award,
   BookOpen,
@@ -47,14 +48,14 @@ export function HrdSettingsWorkspace() {
   const [activeTab, setActiveTab] = useState<SettingsTabKey>("categories");
   const [toast, setToast] = useState<string | null>(null);
 
-  const [categories, setCategories] = useState(INITIAL_HRD_CATEGORIES);
-  const [courseTypes, setCourseTypes] = useState(INITIAL_COURSE_TYPES);
-  const [competencyLevels, setCompetencyLevels] = useState(INITIAL_COMPETENCY_LEVELS);
-  const [skillLevels, setSkillLevels] = useState(INITIAL_SKILL_LEVELS);
-  const [scoringCriteria, setScoringCriteria] = useState(INITIAL_SCORING_CRITERIA);
-  const [developmentTypes, setDevelopmentTypes] = useState(INITIAL_DEVELOPMENT_TYPES);
-  const [certConfig, setCertConfig] = useState(INITIAL_CERTIFICATE_CONFIG);
-  const [workflows, setWorkflows] = useState(INITIAL_WORKFLOW_RULES);
+  const [categories, setCategories] = usePersistentState("hrd_set_categories_v1", INITIAL_HRD_CATEGORIES);
+  const [courseTypes, setCourseTypes] = usePersistentState("hrd_set_course_types_v1", INITIAL_COURSE_TYPES);
+  const [competencyLevels, setCompetencyLevels] = usePersistentState("hrd_set_comp_levels_v1", INITIAL_COMPETENCY_LEVELS);
+  const [skillLevels, setSkillLevels] = usePersistentState("hrd_set_skill_levels_v1", INITIAL_SKILL_LEVELS);
+  const [scoringCriteria, setScoringCriteria] = usePersistentState("hrd_set_scoring_v1", INITIAL_SCORING_CRITERIA);
+  const [developmentTypes, setDevelopmentTypes] = usePersistentState("hrd_set_dev_types_v1", INITIAL_DEVELOPMENT_TYPES);
+  const [certConfig, setCertConfig] = usePersistentState("hrd_set_cert_v1", INITIAL_CERTIFICATE_CONFIG);
+  const [workflows, setWorkflows] = usePersistentState("hrd_set_workflows_v1", INITIAL_WORKFLOW_RULES);
 
   const showToast = (msg: string) => {
     setToast(msg);

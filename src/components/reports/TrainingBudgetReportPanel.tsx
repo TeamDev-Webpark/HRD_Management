@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FolderOpen } from "lucide-react";
+import { Download, Eye, FolderOpen } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
+  Modal,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -33,16 +35,31 @@ export function TrainingBudgetReportPanel({
   onNotify,
 }: TrainingBudgetReportPanelProps) {
   const [search, setSearch] = useState("");
+  const [utilFilter, setUtilFilter] = useState<"all" | "high" | "normal">("all");
+  const [viewing, setViewing] = useState<TrainingBudgetReportRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
+    return rows.filter((r) => {
+      const utilPct = Math.round(((r.spent + r.reserved) / r.allocated) * 100);
+      if (utilFilter === "high" && utilPct < 90) return false;
+      if (utilFilter === "normal" && utilPct >= 90) return false;
+      if (!q) return true;
+      return (
         r.deptCode.toLowerCase().includes(q) ||
         r.department.toLowerCase().includes(q)
-    );
-  }, [rows, search]);
+      );
+    });
+  }, [rows, search, utilFilter]);
+
+  const totals = useMemo(() => {
+    const allocated = filtered.reduce((s, r) => s + r.allocated, 0);
+    const spent = filtered.reduce((s, r) => s + r.spent, 0);
+    const reserved = filtered.reduce((s, r) => s + r.reserved, 0);
+    const remaining = allocated - spent - reserved;
+    const utilPct = allocated > 0 ? Math.round(((spent + reserved) / allocated) * 100) : 0;
+    return { allocated, spent, reserved, remaining, utilPct };
+  }, [filtered]);
 
   const handleExport = () => {
     downloadCsv(
@@ -60,12 +77,24 @@ export function TrainingBudgetReportPanel({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="ค้นหาชื่อแผนก หรือรหัสแผนก..."
-          className="w-full sm:w-80"
-        />
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="ค้นหาชื่อแผนก หรือรหัสแผนก..."
+            className="w-full sm:w-72"
+          />
+          <Select
+            value={utilFilter}
+            onChange={(v) => setUtilFilter(v as "all" | "high" | "normal")}
+            options={[
+              { value: "all", label: "การใช้งบ: ทั้งหมด" },
+              { value: "high", label: "ใช้งบสูง (≥ 90%)" },
+              { value: "normal", label: "ใช้งบปกติ (< 90%)" },
+            ]}
+            className="w-48"
+          />
+        </div>
         <Tooltip content="ดาวน์โหลดรายงานการใช้งบประมาณฝึกอบรมเป็นไฟล์ CSV">
           <Button
             variant="outline"
@@ -102,7 +131,8 @@ export function TrainingBudgetReportPanel({
                   </Tooltip>
                 </TableHead>
                 <TableHead className="w-[14%] text-right">คงเหลือ</TableHead>
-                <TableHead className="w-[18%]">อัตราการใช้งบ</TableHead>
+                <TableHead className="w-[16%]">อัตราการใช้งบ</TableHead>
+                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -158,13 +188,80 @@ export function TrainingBudgetReportPanel({
                         </div>
                       </Tooltip>
                     </TableCell>
+                    <TableCell className="text-center">
+                      <Tooltip content="ดูรายละเอียดงบประมาณรายแผนก">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(row)}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </Tooltip>
+                    </TableCell>
                   </TableRow>
                 );
               })}
+              <TableRow className="bg-[#F8FAFC] font-semibold hover:bg-[#F8FAFC]">
+                <TableCell className="text-xs font-bold text-[#1E293B]">
+                  รวมทั้งหมด ({filtered.length} แผนก)
+                </TableCell>
+                <TableCell className="text-right text-xs font-bold text-[#1E293B]">
+                  {fmtBaht(totals.allocated)}
+                </TableCell>
+                <TableCell className="text-right text-xs font-bold text-[#2563EB]">
+                  {fmtBaht(totals.spent)}
+                </TableCell>
+                <TableCell className="text-right text-xs font-bold text-amber-700">
+                  {fmtBaht(totals.reserved)}
+                </TableCell>
+                <TableCell className="text-right text-xs font-bold text-emerald-700">
+                  {fmtBaht(totals.remaining)}
+                </TableCell>
+                <TableCell className="text-xs font-bold text-[#1E293B]">
+                  เฉลี่ย {totals.utilPct}%
+                </TableCell>
+                <TableCell />
+              </TableRow>
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={`สรุปงบประมาณ — ${viewing?.department ?? ""}`}
+        description={viewing ? `${viewing.deptCode} • จำนวนพนักงาน ${viewing.headcount} คน` : undefined}
+        footer={
+          <Button variant="outline" onClick={() => setViewing(null)}>
+            ปิดหน้าต่าง
+          </Button>
+        }
+      >
+        {viewing && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-center">
+              <p className="text-[11px] text-[#64748B]">งบจัดสรร</p>
+              <p className="mt-1 text-base font-bold text-[#1E293B]">{fmtBaht(viewing.allocated)}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#EFF6FF] p-3 text-center">
+              <p className="text-[11px] text-[#2563EB]">ใช้จ่ายจริง</p>
+              <p className="mt-1 text-base font-bold text-[#2563EB]">{fmtBaht(viewing.spent)}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#FEF9EC] p-3 text-center">
+              <p className="text-[11px] text-[#C68A12]">จองงบไว้</p>
+              <p className="mt-1 text-base font-bold text-[#C68A12]">{fmtBaht(viewing.reserved)}</p>
+            </div>
+            <div className="rounded-xl border border-[#EEF2F6] bg-[#ECFAF5] p-3 text-center">
+              <p className="text-[11px] text-[#1CA388]">คงเหลือสุทธิ</p>
+              <p className="mt-1 text-base font-bold text-[#1CA388]">
+                {fmtBaht(viewing.allocated - viewing.spent - viewing.reserved)}
+              </p>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

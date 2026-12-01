@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ClipboardEdit, FolderOpen } from "lucide-react";
+import { AlertTriangle, Award, ClipboardEdit, FolderOpen, Sparkles } from "lucide-react";
 import {
   Badge,
   Button,
@@ -20,7 +20,7 @@ import {
   TableRow,
   Tooltip,
 } from "@/components/ui";
-import type { AppraisalReviewItem, AppraisalStatus } from "@/data/mock/pmsReview";
+import type { AppraisalReviewItem, AppraisalStatus, FinalGrade } from "@/data/mock/pmsReview";
 
 interface SelfManagerReviewPanelProps {
   items: AppraisalReviewItem[];
@@ -29,6 +29,22 @@ interface SelfManagerReviewPanelProps {
 }
 
 const PAGE_SIZE = 5;
+
+const calculateGrade = (score: number): FinalGrade => {
+  if (score >= 4.5) return "A";
+  if (score >= 3.75) return "B+";
+  if (score >= 3.0) return "B";
+  if (score >= 2.0) return "C";
+  return "PIP";
+};
+
+const GRADE_BADGE_STYLE: Record<FinalGrade, string> = {
+  A: "bg-emerald-100 text-emerald-800 border-emerald-300",
+  "B+": "bg-blue-100 text-blue-800 border-blue-300",
+  B: "bg-purple-100 text-purple-800 border-purple-300",
+  C: "bg-amber-100 text-amber-800 border-amber-300",
+  PIP: "bg-rose-100 text-rose-800 border-rose-300",
+};
 
 const REVIEW_STATUS_META: Record<
   AppraisalStatus,
@@ -81,6 +97,7 @@ export function SelfManagerReviewPanel({
   const handleSubmitReview = () => {
     if (!reviewing) return;
     const score = Math.min(5, Math.max(1, Number(mgrScore) || 3.5));
+    const grade = calculateGrade(score);
     onChange(
       items.map((item) =>
         item.id === reviewing.id
@@ -95,7 +112,9 @@ export function SelfManagerReviewPanel({
           : item
       )
     );
-    onNotify(`บันทึกผลประเมินของ "${reviewing.employeeName}" (${score.toFixed(2)}/5.00) และส่งเข้า Calibration แล้ว`);
+    onNotify(
+      `บันทึกผลประเมินของ "${reviewing.employeeName}" (${score.toFixed(2)}/5.00 • เกรด ${grade}) และส่งเข้า Calibration แล้ว`
+    );
     setReviewing(null);
   };
 
@@ -177,9 +196,18 @@ export function SelfManagerReviewPanel({
                       </TableCell>
                       <TableCell className="py-3.5 text-center tabular-nums">
                         {item.managerScore !== null ? (
-                          <span className="font-bold text-[#2563EB]">
-                            {item.managerScore.toFixed(2)}
-                          </span>
+                          <div className="inline-flex items-center justify-center gap-1.5">
+                            <span className="font-bold text-[#2563EB]">
+                              {item.managerScore.toFixed(2)}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.2 text-[10px] font-bold border ${
+                                GRADE_BADGE_STYLE[calculateGrade(item.managerScore)]
+                              }`}
+                            >
+                              เกรด {calculateGrade(item.managerScore)}
+                            </span>
+                          </div>
                         ) : (
                           <span className="text-xs text-[#94A3B8]">รอประเมิน</span>
                         )}
@@ -253,6 +281,42 @@ export function SelfManagerReviewPanel({
               onChange={(e) => setMgrScore(e.target.value)}
             />
           </div>
+
+          {/* Calculated Grade Banner */}
+          {(() => {
+            const pGrade = calculateGrade(Number(mgrScore) || 3.5);
+            return (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
+                  <span className="font-semibold text-slate-700">เกรดที่คำนวณได้ตามเกณฑ์:</span>
+                  <span
+                    className={`rounded-md border px-2.5 py-0.5 text-xs font-bold ${GRADE_BADGE_STYLE[pGrade]}`}
+                  >
+                    เกรด {pGrade}
+                  </span>
+                </div>
+
+                {pGrade === "A" && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs text-emerald-900 flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>
+                      พนักงานมีผลงานระดับโดดเด่น (Grade A) — แนะนำเสนอชื่อเข้าสู่ Talent Pool (ดาวเด่น)
+                    </span>
+                  </div>
+                )}
+
+                {pGrade === "PIP" && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900 flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                    <span>
+                      คะแนนต่ำกว่าเกณฑ์มาตรฐาน (Grade PIP) — ระบบจะแนะนำให้ส่งเข้าแผนปรับปรุงผลการปฏิบัติงาน (PIP)
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           <Input
             label="จุดแข็งและผลงานที่โดดเด่น (Strengths)"
             placeholder="ระบุจุดแข็งและผลงานหลักในรอบปีนี้"

@@ -9,7 +9,8 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   description?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
+  className?: string;
   children: ReactNode;
   footer?: ReactNode;
 }
@@ -18,6 +19,8 @@ const SIZE_CLASSES = {
   sm: "max-w-md",
   md: "max-w-xl",
   lg: "max-w-3xl",
+  xl: "max-w-4xl",
+  "2xl": "max-w-5xl",
 };
 
 export function Modal({
@@ -26,6 +29,7 @@ export function Modal({
   title,
   description,
   size = "md",
+  className = "",
   children,
   footer,
 }: ModalProps) {
@@ -55,7 +59,7 @@ export function Modal({
       />
 
       <div
-        className={`relative z-10 w-full rounded-2xl border border-[#E2E8F0] bg-white shadow-xl ${SIZE_CLASSES[size]}`}
+        className={`relative z-10 w-full rounded-2xl border border-[#E2E8F0] bg-white shadow-xl ${SIZE_CLASSES[size]} ${className}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-7 py-5">
           <div>
@@ -74,7 +78,7 @@ export function Modal({
           </button>
         </div>
 
-        <div className="max-h-[70vh] overflow-y-auto px-7 py-6 hrd-scrollbar">{children}</div>
+        <div className="max-h-[82vh] overflow-y-auto px-7 py-6 hrd-scrollbar">{children}</div>
 
         {footer && (
           <div className="flex items-center justify-end gap-3 rounded-b-2xl border-t border-[#E2E8F0] bg-[#F8FAFC] px-7 py-4">

@@ -118,12 +118,86 @@ export function ReportsWorkspace() {
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<"csv" | "pdf">("csv");
   const [exportPeriod, setExportPeriod] = useState("fy2569");
+  const [exportScope, setExportScope] = useState<"current" | "executive" | "custom">("current");
+  const [exportDept, setExportDept] = useState("all");
+  const [customCategories, setCustomCategories] = useState<ReportTabKey[]>([
+    "performance",
+    "training",
+    "budget",
+    "skill-gap",
+    "idp",
+  ]);
 
   const notify = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 3200);
+  };
+
+  const deptFilterOptions = useMemo(() => {
+    const depts = Array.from(
+      new Set([
+        ...PERF_REPORT_ROWS.map((r) => r.department),
+        ...TRAINING_BUDGET_ROWS.map((r) => r.department),
+        ...IDP_REPORT_ROWS.map((r) => r.department),
+      ])
+    );
+    return [{ value: "all", label: "ทุกแผนกในองค์กร (All Departments)" }, ...depts.map((d) => ({ value: d, label: d }))];
+  }, []);
+
+  // Dynamically computed Executive Summary rows (Zero Hardcoding)
+  const executiveSummaryRows = useMemo(() => {
+    const filterByDept = <T extends { department?: string }>(list: T[]) =>
+      exportDept === "all" ? list : list.filter((r) => r.department === exportDept);
+
+    const perfList = filterByDept(PERF_REPORT_ROWS);
+    const totalHC = perfList.reduce((a, r) => a + r.headcount, 0);
+    const totalEval = perfList.reduce((a, r) => a + r.evaluatedCount, 0);
+    const perfRate = totalHC > 0 ? Math.round((totalEval / totalHC) * 100) : 0;
+    const avgPerfScore =
+      perfList.length > 0
+        ? (perfList.reduce((a, r) => a + r.avgScore, 0) / perfList.length).toFixed(2)
+        : "0.00";
+
+    const trainCompleted = TRAINING_REPORT_ROWS.reduce((a, r) => a + r.completed, 0);
+    const budgetList = filterByDept(TRAINING_BUDGET_ROWS);
+    const budgetAlloc = budgetList.reduce((a, r) => a + r.allocated, 0);
+    const budgetSpent = budgetList.reduce((a, r) => a + r.spent, 0);
+
+    const gapList = filterByDept(SKILL_GAP_REPORT_ROWS);
+    const totalGaps = gapList.reduce((a, r) => a + r.totalGaps, 0);
+    const closedGaps = gapList.reduce((a, r) => a + r.closedGaps, 0);
+    const gapCloseRate = totalGaps > 0 ? Math.round((closedGaps / totalGaps) * 100) : 0;
+
+    const idpList = filterByDept(IDP_REPORT_ROWS);
+    const avgIdp =
+      idpList.length > 0
+        ? Math.round(idpList.reduce((a, r) => a + r.avgProgress, 0) / idpList.length)
+        : 0;
+
+    const talentList = filterByDept(TALENT_SUCCESSION_REPORT_ROWS);
+    const keyPos = talentList.reduce((a, r) => a + r.keyPositions, 0);
+    const coveredPos = talentList.reduce((a, r) => a + r.coveredPositions, 0);
+    const coverageRate = keyPos > 0 ? Math.round((coveredPos / keyPos) * 100) : 0;
+
+    const certValid = CERTIFICATE_REPORT_ROWS.reduce((a, r) => a + r.validCount, 0);
+
+    return [
+      { key: "performance" as ReportTabKey, label: "Performance", metric: "อัตราประเมินครบถ้วน / คะแนนเฉลี่ย", value: `${perfRate}% (${avgPerfScore}/5.0)` },
+      { key: "training" as ReportTabKey, label: "Training", metric: "ผู้เรียนจบหลักสูตรรวม", value: `${trainCompleted.toLocaleString("th-TH")} คน` },
+      { key: "budget" as ReportTabKey, label: "Training Budget", metric: "งบจัดสรร / ใช้จ่ายจริง", value: `${budgetAlloc.toLocaleString("th-TH")} / ${budgetSpent.toLocaleString("th-TH")} บาท` },
+      { key: "skill-gap" as ReportTabKey, label: "Skill Gap", metric: "อัตราการปิดช่องว่างทักษะ", value: `${gapCloseRate}% (${closedGaps}/${totalGaps})` },
+      { key: "idp" as ReportTabKey, label: "IDP", metric: "ความคืบหน้าแผน IDP เฉลี่ย", value: `${avgIdp}%` },
+      { key: "talent-succession" as ReportTabKey, label: "Talent & Succession", metric: "ความครอบคลุมตำแหน่งสำคัญ", value: `${coverageRate}% (${coveredPos}/${keyPos})` },
+      { key: "certificates" as ReportTabKey, label: "Certificates", metric: "ใบรับรองที่ใช้งานได้ทั้งหมด", value: `${certValid.toLocaleString("th-TH")} ใบ` },
+    ];
+  }, [exportDept]);
+
+  const handleToggleCustomCategory = (key: ReportTabKey) => {
+    setCustomCategories((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
   };
 
   const handleRunExport = () => {
@@ -136,21 +210,87 @@ export function ReportsWorkspace() {
       return;
     }
 
+    const matchDept = <T extends { department?: string }>(list: T[]) =>
+      exportDept === "all" ? list : list.filter((r) => r.department === exportDept);
+
+    if (exportScope === "current") {
+      if (activeTab === "performance") {
+        const list = matchDept(PERF_REPORT_ROWS);
+        downloadCsv(
+          `hrd-performance-${exportPeriod}.csv`,
+          ["รหัสแผนก", "แผนก", "รอบประเมิน", "พนักงานทั้งหมด", "ประเมินแล้ว", "คะแนนเฉลี่ย", "เกรด A", "เกรด B", "เกรด C", "เข้า PIP"],
+          list.map((r) => [r.deptCode, r.department, r.cycle, r.headcount, r.evaluatedCount, r.avgScore.toFixed(2), r.gradeA, r.gradeB, r.gradeC, r.pipCount])
+        );
+      } else if (activeTab === "training") {
+        downloadCsv(
+          `hrd-training-summary-${exportPeriod}.csv`,
+          ["รหัสหลักสูตร", "ชื่อหลักสูตร", "หมวดหมู่", "รุ่นที่เปิด", "ผู้ลงทะเบียน", "เรียนจบ", "อัตราผ่าน (%)", "ความพึงพอใจ"],
+          TRAINING_REPORT_ROWS.map((r) => [r.courseCode, r.courseName, r.category, r.sessionsCount, r.enrolled, r.completed, `${r.passRate}%`, r.avgSatisfaction.toFixed(1)])
+        );
+      } else if (activeTab === "history") {
+        const list = matchDept(TRAINING_HISTORY_ROWS);
+        downloadCsv(
+          `hrd-training-history-${exportPeriod}.csv`,
+          ["รหัสพนักงาน", "ชื่อ-สกุล", "ตำแหน่ง", "แผนก", "จำนวนคอร์ส", "ชั่วโมงสะสม", "เป้าหมาย (ชม.)", "คอร์สล่าสุด"],
+          list.map((r) => [r.employeeCode, r.employeeName, r.position, r.department, r.totalCourses, r.totalHours, r.targetHours, r.lastCourse])
+        );
+      } else if (activeTab === "budget") {
+        const list = matchDept(TRAINING_BUDGET_ROWS);
+        downloadCsv(
+          `hrd-training-budget-${exportPeriod}.csv`,
+          ["รหัสแผนก", "แผนก", "พนักงาน", "งบจัดสรร (บาท)", "ใช้จ่ายจริง (บาท)", "จองงบไว้ (บาท)", "คงเหลือ (บาท)"],
+          list.map((r) => [r.deptCode, r.department, r.headcount, r.allocated, r.spent, r.reserved, r.allocated - r.spent - r.reserved])
+        );
+      } else if (activeTab === "skill-gap") {
+        const list = matchDept(SKILL_GAP_REPORT_ROWS);
+        downloadCsv(
+          `hrd-skill-gap-${exportPeriod}.csv`,
+          ["รหัสแผนก", "แผนก", "พนักงานที่ประเมิน", "Gap ทั้งหมด", "ระดับเร่งด่วน", "ปิด Gap แล้ว", "ทักษะที่พบ Gap สูงสุด"],
+          list.map((r) => [r.deptCode, r.department, r.assessedEmployees, r.totalGaps, r.criticalGaps, r.closedGaps, r.topGapSkill])
+        );
+      } else if (activeTab === "idp") {
+        const list = matchDept(IDP_REPORT_ROWS);
+        downloadCsv(
+          `hrd-idp-report-${exportPeriod}.csv`,
+          ["รหัสแผนก", "แผนก", "แผน IDP ทั้งหมด", "สำเร็จแล้ว", "ความคืบหน้าเฉลี่ย (%)", "อัตราบรรลุเป้า (%)"],
+          list.map((r) => [r.deptCode, r.department, r.totalPlans, r.completedPlans, `${r.avgProgress}%`, `${r.achievedRate}%`])
+        );
+      } else if (activeTab === "talent-succession") {
+        const list = matchDept(TALENT_SUCCESSION_REPORT_ROWS);
+        downloadCsv(
+          `hrd-talent-succession-${exportPeriod}.csv`,
+          ["รหัสแผนก", "แผนก", "Talent Pool", "HiPo", "ตำแหน่งสำคัญ", "ครอบคลุมแล้ว", "Ready Now", "เสี่ยงลาออกสูง"],
+          list.map((r) => [r.deptCode, r.department, r.talentCount, r.hipoCount, r.keyPositions, r.coveredPositions, r.readyNowSuccessors, r.highFlightRisk])
+        );
+      } else {
+        downloadCsv(
+          `hrd-certificates-${exportPeriod}.csv`,
+          ["รหัสหมวด", "หมวดใบรับรอง", "แหล่งที่มา", "ออกทั้งหมด", "ใช้งานได้", "ใกล้หมดอายุ", "หมดอายุแล้ว"],
+          CERTIFICATE_REPORT_ROWS.map((r) => [r.certCode, r.categoryName, r.source, r.issuedCount, r.validCount, r.expiringCount, r.expiredCount])
+        );
+      }
+      setExportOpen(false);
+      notify(`ดาวน์โหลดรายงาน "${TAB_META[activeTab].title}" (CSV) เรียบร้อยแล้ว`);
+      return;
+    }
+
+    const selectedRows =
+      exportScope === "custom"
+        ? executiveSummaryRows.filter((r) => customCategories.includes(r.key))
+        : executiveSummaryRows;
+
     downloadCsv(
       `hrd-executive-summary-${exportPeriod}.csv`,
-      ["หมวดรายงาน", "ตัวชี้วัดหลัก", "ค่าปัจจุบัน"],
-      [
-        ["Performance", "อัตราประเมินครบถ้วน", "97%"],
-        ["Training", "ผู้เรียนจบหลักสูตรรวม", "439 คน"],
-        ["Training Budget", "งบจัดสรรรวม", "3,800,000 บาท"],
-        ["Skill Gap", "อัตราการปิดช่องว่างทักษะ", "59%"],
-        ["IDP", "ความคืบหน้าเฉลี่ยทั้งองค์กร", "80%"],
-        ["Talent & Succession", "ความครอบคลุมตำแหน่งสำคัญ", "76%"],
-        ["Certificates", "ใบรับรองที่ใช้งานได้ทั้งหมด", "416 ใบ"],
-      ]
+      ["หมวดรายงาน", "ขอบเขตแผนก", "ตัวชี้วัดหลัก", "ค่าปัจจุบัน"],
+      selectedRows.map((r) => [
+        r.label,
+        exportDept === "all" ? "ทุกแผนกในองค์กร" : exportDept,
+        r.metric,
+        r.value,
+      ])
     );
     setExportOpen(false);
-    notify("ดาวน์โหลดชุดรายงานสรุปผู้บริหาร HRD (CSV) เรียบร้อยแล้ว");
+    notify(`ดาวน์โหลดรายงานสรุปผู้บริหาร HRD (${selectedRows.length} หมวด) เรียบร้อยแล้ว`);
   };
 
   const kpiCards = useMemo(() => {
@@ -556,49 +696,159 @@ export function ReportsWorkspace() {
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         title="ศูนย์ส่งออกรายงาน HRD (Export Center)"
-        description="เลือกรูปแบบไฟล์และช่วงเวลาที่ต้องการส่งออกรายงานสรุปผู้บริหาร"
-        size="sm"
+        description="เลือกรูปแบบไฟล์ ขอบเขตหมวดรายงาน แผนก และช่วงเวลาที่ต้องการส่งออก"
+        size="lg"
         footer={
-          <>
-            <Button variant="outline" onClick={() => setExportOpen(false)}>
-              ยกเลิก
-            </Button>
-            <Button
-              variant="primary"
-              leftIcon={
-                exportFormat === "pdf" ? (
-                  <Printer className="h-4 w-4" />
-                ) : (
-                  <FileSpreadsheet className="h-4 w-4" />
-                )
-              }
-              onClick={handleRunExport}
-            >
-              {exportFormat === "pdf" ? "พิมพ์ / บันทึก PDF" : "ดาวน์โหลด CSV"}
-            </Button>
-          </>
+          <div className="flex w-full items-center justify-between">
+            <span className="text-xs text-[#64748B]">
+              {exportScope === "current"
+                ? `ส่งออกตาราง: ${TAB_META[activeTab].title}`
+                : exportScope === "executive"
+                  ? "ส่งออกรายงานสรุปผู้บริหารครบทั้ง 7 หมวด"
+                  : `เลือกส่งออก ${customCategories.length} หมวดรายงาน`}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setExportOpen(false)}>
+                ยกเลิก
+              </Button>
+              <Button
+                variant="primary"
+                leftIcon={
+                  exportFormat === "pdf" ? (
+                    <Printer className="h-4 w-4" />
+                  ) : (
+                    <FileSpreadsheet className="h-4 w-4" />
+                  )
+                }
+                onClick={handleRunExport}
+                disabled={exportFormat === "csv" && exportScope === "custom" && customCategories.length === 0}
+              >
+                {exportFormat === "pdf" ? "พิมพ์ / บันทึก PDF" : "ดาวน์โหลด CSV"}
+              </Button>
+            </div>
+          </div>
         }
       >
-        <div className="space-y-4">
-          <Select
-            label="รูปแบบไฟล์ส่งออก (Export Format)"
-            value={exportFormat}
-            onChange={(v) => setExportFormat(v as "csv" | "pdf")}
-            options={[
-              { value: "csv", label: "Excel CSV (UTF-8 ภาษาไทยสมบูรณ์)" },
-              { value: "pdf", label: "PDF Executive Summary (Print View)" },
-            ]}
-          />
-          <Select
-            label="ช่วงเวลาข้อมูล (Reporting Period)"
-            value={exportPeriod}
-            onChange={setExportPeriod}
-            options={[
-              { value: "fy2569", label: "ประจำปีงบประมาณ 2569 (ทั้งปี)" },
-              { value: "q4-2569", label: "ไตรมาส 4 / 2569" },
-              { value: "h2-2569", label: "ครึ่งปีหลัง (H2 / 2569)" },
-            ]}
-          />
+        <div className="space-y-4 text-xs">
+          {/* Format & Period */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Select
+              label="รูปแบบไฟล์ส่งออก (Export Format)"
+              required
+              value={exportFormat}
+              onChange={(v) => setExportFormat(v as "csv" | "pdf")}
+              options={[
+                { value: "csv", label: "Excel CSV (UTF-8 ภาษาไทยสมบูรณ์)" },
+                { value: "pdf", label: "PDF Executive Summary (Print View)" },
+              ]}
+            />
+            <Select
+              label="ช่วงเวลาข้อมูล (Reporting Period)"
+              required
+              value={exportPeriod}
+              onChange={setExportPeriod}
+              options={[
+                { value: "fy2569", label: "ประจำปีงบประมาณ 2569 (ทั้งปี)" },
+                { value: "q4-2569", label: "ไตรมาส 4 / 2569" },
+                { value: "h2-2569", label: "ครึ่งปีหลัง (H2 / 2569)" },
+              ]}
+            />
+          </div>
+
+          {/* Scope & Department Filter */}
+          {exportFormat === "csv" && (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Select
+                  label="ขอบเขตข้อมูลที่ต้องการส่งออก"
+                  required
+                  value={exportScope}
+                  onChange={(v) => setExportScope(v as "current" | "executive" | "custom")}
+                  options={[
+                    {
+                      value: "current",
+                      label: `เฉพาะแท็บที่เปิดอยู่ (${TAB_META[activeTab].title})`,
+                    },
+                    {
+                      value: "executive",
+                      label: "รายงานสรุปผู้บริหารรวมทุกหมวด (Executive Summary)",
+                    },
+                    {
+                      value: "custom",
+                      label: "เลือกหมวดรายงานสรุปด้วยตนเอง (Custom)",
+                    },
+                  ]}
+                />
+                <Select
+                  label="กรองตามหน่วยงาน / แผนก"
+                  searchable
+                  value={exportDept}
+                  onChange={setExportDept}
+                  options={deptFilterOptions}
+                />
+              </div>
+
+              {/* Custom Category Checkboxes */}
+              {exportScope === "custom" && (
+                <div className="rounded-xl border border-[#E2E8F0] p-3.5 space-y-2">
+                  <div className="font-semibold text-[#1E293B]">
+                    เลือกหมวดรายงานที่ต้องการรวมในไฟล์สรุป:
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {executiveSummaryRows.map((cat) => {
+                      const checked = customCategories.includes(cat.key);
+                      return (
+                        <label
+                          key={cat.key}
+                          className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 cursor-pointer transition-colors ${
+                            checked
+                              ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] font-medium"
+                              : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleToggleCustomCategory(cat.key)}
+                            className="rounded border-[#CBD5E1] text-[#2563EB] focus:ring-0"
+                          />
+                          <span className="truncate">{cat.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Live Data Preview */}
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[#1E293B]">
+                    ตัวอย่างตัวเลขจริงที่จะส่งออก (Live Preview)
+                  </span>
+                  <span className="text-[11px] text-[#64748B]">
+                    คำนวณจากฐานข้อมูลรายงานล่าสุด
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {(exportScope === "custom"
+                    ? executiveSummaryRows.filter((r) => customCategories.includes(r.key))
+                    : exportScope === "current"
+                      ? executiveSummaryRows.filter((r) => r.key === activeTab)
+                      : executiveSummaryRows
+                  ).map((row) => (
+                    <div
+                      key={row.key}
+                      className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5"
+                    >
+                      <span className="text-[#475569] truncate mr-2">{row.label}</span>
+                      <span className="font-semibold text-[#1E293B] shrink-0">{row.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </Modal>
     </div>

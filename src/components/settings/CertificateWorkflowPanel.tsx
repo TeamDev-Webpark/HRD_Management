@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Award,
   BellRing,
@@ -76,6 +76,10 @@ export function CertificateSettingsPanel({
   onNotify,
 }: CertificateSettingsPanelProps) {
   const [draft, setDraft] = useState<CertificateConfig>(config);
+
+  useEffect(() => {
+    setDraft(config);
+  }, [config]);
 
   const handleSave = () => {
     onChange(draft);

@@ -60,6 +60,7 @@ export function MasterListPanel({
   const [formNameEn, setFormNameEn] = useState("");
   const [formMeta, setFormMeta] = useState("");
   const [formDesc, setFormDesc] = useState("");
+  const [formError, setFormError] = useState("");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -89,6 +90,7 @@ export function MasterListPanel({
     setFormNameEn("");
     setFormMeta("");
     setFormDesc("");
+    setFormError("");
     setModalOpen(true);
   };
 
@@ -99,11 +101,20 @@ export function MasterListPanel({
     setFormNameEn(item.nameEn);
     setFormMeta(item.meta ?? "");
     setFormDesc(item.description);
+    setFormError("");
     setModalOpen(true);
   };
 
   const handleSave = () => {
     if (!formCode.trim() || !formName.trim()) return;
+    const normalizedCode = formCode.trim().toUpperCase();
+    const isDuplicate = items.some(
+      (i) => i.code.toUpperCase() === normalizedCode && i.id !== editingId
+    );
+    if (isDuplicate) {
+      setFormError(`รหัส "${normalizedCode}" มีอยู่ในระบบแล้ว กรุณาใช้รหัสอื่น`);
+      return;
+    }
 
     if (editingId) {
       onChange(
@@ -371,6 +382,11 @@ export function MasterListPanel({
             value={formDesc}
             onChange={(e) => setFormDesc(e.target.value)}
           />
+          {formError && (
+            <p className="rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#DC2626]">
+              {formError}
+            </p>
+          )}
         </div>
       </Modal>
 
@@ -379,7 +395,7 @@ export function MasterListPanel({
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         title="ยืนยันการลบรายการ"
-        description="การลบข้อมูลตัวอย่างนี้จะมีผลเฉพาะในเซสชัน Demo ปัจจุบัน"
+        description="รายการนี้จะถูกลบออกจากข้อมูลมาตรฐานของระบบ HRD"
         size="sm"
         footer={
           <>

@@ -17,6 +17,9 @@ export interface TalentPoolItem {
   potential: NineBoxScore;
   retentionRisk: RetentionRisk;
   targetNextRole: string;
+  nominatedBy?: string;
+  nominationReason?: string;
+  retentionPlan?: string;
   status: TalentPoolStatus;
 }
 
@@ -30,6 +33,9 @@ export interface PotentialAssessmentItem {
   learningAgility: number;
   leadershipDrive: number;
   strategicThinking: number;
+  evidence?: string;
+  assessorNotes?: string;
+  careerCeiling?: string;
   assessorName: string;
   assessedDate: string;
   status: PotentialStatus;
@@ -46,6 +52,10 @@ export interface TalentReviewItem {
   proposedAction: string;
   committeeNote: string;
   reviewCycle: string;
+  actionOwner?: string;
+  targetQuarter?: string;
+  decisionDate?: string;
+  decidedBy?: string;
   status: TalentReviewStatus;
 }
 
@@ -62,6 +72,9 @@ export const INITIAL_TALENT_POOL: TalentPoolItem[] = [
     potential: 3,
     retentionRisk: "medium",
     targetNextRole: "Engineering Team Lead",
+    nominatedBy: "ธนกร ศิริสวัสดิ์",
+    nominationReason: "นำทีมวางโครงสร้าง Microservices และส่งมอบโปรเจกต์ Core Payment สำเร็จเกินเป้า",
+    retentionPlan: "มอบหมายเป็น Tech Lead นำร่องโปรเจกต์สำคัญและส่งเข้าโปรแกรม Leadership Fast-Track",
     status: "active",
   },
   {
@@ -76,6 +89,9 @@ export const INITIAL_TALENT_POOL: TalentPoolItem[] = [
     potential: 3,
     retentionRisk: "low",
     targetNextRole: "HRD Manager",
+    nominatedBy: "พิมพ์ชนก วัฒนากูล",
+    nominationReason: "ริเริ่มระบบ People Analytics และบริหารโครงการ HR Transformation ได้ดีเยี่ยม",
+    retentionPlan: "สนับสนุนอบรมหลักสูตร Strategic HR & Executive Coaching",
     status: "active",
   },
   {
@@ -90,6 +106,9 @@ export const INITIAL_TALENT_POOL: TalentPoolItem[] = [
     potential: 3,
     retentionRisk: "high",
     targetNextRole: "Head of Product Design",
+    nominatedBy: "อภิชาติ ธรรมาภิบาล",
+    nominationReason: "สร้าง Design System กลางขององค์กรและยกระดับ UX Score ผลิตภัณฑ์หลักขึ้น 35%",
+    retentionPlan: "ปรับโครงสร้างค่าตอบแทนให้แข่งขันได้ในตลาดและเปิดโอกาสเป็น Head of Design ภายใน 12 เดือน",
     status: "on-watch",
   },
   {
@@ -104,6 +123,9 @@ export const INITIAL_TALENT_POOL: TalentPoolItem[] = [
     potential: 2,
     retentionRisk: "high",
     targetNextRole: "Sales Team Lead",
+    nominatedBy: "วราภรณ์ สุขสวัสดิ์",
+    nominationReason: "ทำยอดขายทะลุเป้า 120% ต่อเนื่อง 2 ปี และรักษา Retention ลูกค้า Enterprise 98%",
+    retentionPlan: "จัด Career Check-in รายเดือนและกำหนด Roadmap ขึ้นสู่ Sales Team Lead รอบหน้า",
     status: "on-watch",
   },
   {
@@ -118,6 +140,9 @@ export const INITIAL_TALENT_POOL: TalentPoolItem[] = [
     potential: 3,
     retentionRisk: "low",
     targetNextRole: "Principal System Architect",
+    nominatedBy: "ธนกร ศิริสวัสดิ์",
+    nominationReason: "เชี่ยวชาญด้าน Cloud Security & ISO27001 และสามารถออกแบบระบบระดับองค์กร",
+    retentionPlan: "จัด Executive Mentoring ด้าน Enterprise Architecture กับ CTO",
     status: "active",
   },
   {

@@ -39,6 +39,15 @@ const RESULT_STATUS_META: Record<
   "in-review": { label: "รอสรุปผล", variant: "warning", hint: "อยู่ระหว่างรอคะแนนสอบหลังอบรมหรือแบบประเมินความพึงพอใจ" },
 };
 
+function formatCurrentThaiDate(): string {
+  const now = new Date();
+  const months = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+  ];
+  return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear() + 543}`;
+}
+
 export function TrainingResultsPanel({ items, onChange, onNotify }: TrainingResultsPanelProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | TrainingResultStatus>("all");
@@ -92,7 +101,8 @@ export function TrainingResultsPanel({ items, onChange, onNotify }: TrainingResu
               satisfaction: sat,
               status: resultStatus,
               certificateIssued: resultStatus === "passed",
-              completedDate: item.completedDate === "รอสรุปผล" ? "วันนี้" : item.completedDate,
+              completedDate:
+                item.completedDate === "รอสรุปผล" ? formatCurrentThaiDate() : item.completedDate,
             }
           : item
       )

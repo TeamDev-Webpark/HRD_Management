@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, FolderOpen, Pencil, Plus } from "lucide-react";
+import { Check, FolderOpen, Pencil, Plus, Users } from "lucide-react";
 import {
   Badge,
   Button,
@@ -21,6 +21,7 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type { GoalFramework, GoalItem, GoalStatus } from "@/data/mock/pmsGoals";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 import { TRAINING_DEPARTMENT_OPTIONS } from "@/data/mock/trainingPlanning";
 
 interface GoalSettingPanelProps {
@@ -61,12 +62,39 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
 
   const [title, setTitle] = useState("");
   const [framework, setFramework] = useState<GoalFramework>("OKR");
+  const [employeeCode, setEmployeeCode] = useState("EMP-1024");
   const [ownerName, setOwnerName] = useState("ณัฐพล เจริญสุข");
   const [department, setDepartment] = useState("ฝ่ายวิศวกรรมซอฟต์แวร์");
   const [weight, setWeight] = useState("25");
   const [targetLabel, setTargetLabel] = useState("");
   const [actualLabel, setActualLabel] = useState("");
   const [progressPct, setProgressPct] = useState("0");
+
+  const [deptFilter, setDeptFilter] = useState("all");
+  const [empSearch, setEmpSearch] = useState("");
+
+  const uniqueDepartments = useMemo(() => {
+    return Array.from(new Set(HRM_EMPLOYEES_REF.map((e) => e.department))).sort();
+  }, []);
+
+  const modalFilteredEmployees = useMemo(() => {
+    return HRM_EMPLOYEES_REF.filter((emp) => {
+      if (deptFilter !== "all" && emp.department !== deptFilter) return false;
+      if (empSearch.trim()) {
+        const q = empSearch.trim().toLowerCase();
+        const mName = emp.name.toLowerCase().includes(q);
+        const mCode = emp.employeeCode.toLowerCase().includes(q);
+        const mPos = emp.position.toLowerCase().includes(q);
+        const mDept = emp.department.toLowerCase().includes(q);
+        if (!mName && !mCode && !mPos && !mDept) return false;
+      }
+      return true;
+    });
+  }, [deptFilter, empSearch]);
+
+  const selectedEmployee = useMemo(() => {
+    return HRM_EMPLOYEES_REF.find((e) => e.employeeCode === employeeCode);
+  }, [employeeCode]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -91,8 +119,12 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
     setEditingId(null);
     setTitle("");
     setFramework("OKR");
-    setOwnerName("ณัฐพล เจริญสุข");
-    setDepartment("ฝ่ายวิศวกรรมซอฟต์แวร์");
+    setDeptFilter("all");
+    setEmpSearch("");
+    const initialEmp = HRM_EMPLOYEES_REF[0];
+    setEmployeeCode(initialEmp.employeeCode);
+    setOwnerName(initialEmp.name);
+    setDepartment(initialEmp.department);
     setWeight("25");
     setTargetLabel("100% ตามกำหนด");
     setActualLabel("กำลังเริ่มต้น");
@@ -104,6 +136,7 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
     setEditingId(item.id);
     setTitle(item.title);
     setFramework(item.framework);
+    setEmployeeCode(item.employeeCode || "EMP-00102");
     setOwnerName(item.ownerName);
     setDepartment(item.department);
     setWeight(String(item.weight));
@@ -127,7 +160,8 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
                 ...item,
                 title: title.trim(),
                 framework,
-                ownerName: ownerName.trim() || item.ownerName,
+                ownerName,
+                employeeCode,
                 department,
                 weight: Math.min(100, Math.max(5, Number(weight) || 20)),
                 targetLabel: targetLabel.trim() || item.targetLabel,
@@ -138,26 +172,26 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
             : item
         )
       );
-      onNotify(`อัปเดตเป้าหมายและผลงาน "${title.trim()}" เรียบร้อยแล้ว`);
+      onNotify(`อัปเดตผลงานเป้าหมาย "${title.trim()}" เรียบร้อยแล้ว`);
     } else {
       const created: GoalItem = {
         id: `GL-${Date.now()}`,
-        code: `${framework}-69-${String(items.length + 1).padStart(2, "0")}`,
+        code: `${framework}-70-${String(items.length + 1).padStart(2, "0")}`,
         title: title.trim(),
         framework,
-        ownerName: ownerName.trim() || "พนักงาน",
-        employeeCode: "EMP-1024",
+        ownerName,
+        employeeCode,
         department,
         weight: Math.min(100, Math.max(5, Number(weight) || 20)),
         targetLabel: targetLabel.trim() || "100%",
-        actualLabel: actualLabel.trim() || "รออัปเดต",
+        actualLabel: actualLabel.trim() || "เริ่มต้น",
         progressPct: pct,
-        dueDate: "31 ธ.ค. 2569",
-        status: "pending",
+        dueDate: "31 ธ.ค. 2570",
+        status: derivedStatus,
       };
       onChange([created, ...items]);
       setPage(1);
-      onNotify(`เพิ่มเป้าหมายใหม่ "${created.title}" ส่งอนุมัติแล้ว`);
+      onNotify(`ส่งอนุมัติเป้าหมายใหม่ "${created.title}" แล้ว`);
     }
     setModalOpen(false);
   };
@@ -345,7 +379,9 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        size="xl"
         title={editingId ? "อัปเดตผลงานและเป้าหมาย" : "ตั้งเป้าหมายใหม่ (KPI / OKR / MBO)"}
+        description={editingId ? "บันทึกผลงานจริงและติดตามความคืบหน้ารายเป้าหมาย" : "กำหนดเป้าหมายเชิงกลยุทธ์ ตัวชี้วัด และระบุผู้รับผิดชอบ"}
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)}>
@@ -357,64 +393,246 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
           </>
         }
       >
-        <div className="space-y-4">
-          <Input
-            label="ชื่อเป้าหมาย / ตัวชี้วัด"
-            placeholder="เช่น เพิ่มอัตราการส่งมอบงานตรงเวลาเป็น 95%"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Select
-              label="รูปแบบเป้าหมาย"
-              value={framework}
-              onChange={(v) => setFramework(v as GoalFramework)}
-              options={[
-                { value: "OKR", label: "OKR" },
-                { value: "KPI", label: "KPI" },
-                { value: "MBO", label: "MBO" },
-              ]}
-            />
-            <Input
-              label="เจ้าของเป้าหมาย"
-              value={ownerName}
-              onChange={(e) => setOwnerName(e.target.value)}
-            />
-            <Input
-              label="น้ำหนักคะแนน (%)"
-              type="number"
-              min={5}
-              max={100}
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-            />
+        <div className="space-y-5 py-1">
+          {/* ส่วนที่ 1: ข้อมูลเจ้าของเป้าหมายและรูปแบบ */}
+          {editingId ? (
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB]/10 text-base font-bold text-[#2563EB] shadow-xs">
+                  {ownerName.slice(0, 2)}
+                </div>
+                <div>
+                  <div className="text-base font-bold text-[#0F172A] flex items-center gap-2">
+                    <span>{ownerName}</span>
+                    <span className="text-xs font-mono font-normal text-[#64748B] bg-white px-2 py-0.5 rounded-md border border-[#E2E8F0]">
+                      {employeeCode}
+                    </span>
+                  </div>
+                  <div className="text-xs text-[#64748B] mt-0.5">{department}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <Badge variant={framework === "OKR" ? "primary" : framework === "KPI" ? "success" : "neutral"}>
+                  {framework}
+                </Badge>
+                <span className="text-xs font-semibold text-[#0F172A] bg-white px-3 py-1.5 rounded-lg border border-[#E2E8F0] shadow-xs">
+                  น้ำหนัก {weight}%
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB]/10 text-[#2563EB]">
+                    <Users className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h4 className="text-sm font-bold text-[#0F172A]">
+                      กำหนดเจ้าของเป้าหมายและรูปแบบ (Owner & Framework)
+                    </h4>
+                    <p className="text-xs text-[#64748B]">
+                      เลือกพนักงานผู้รับผิดชอบเป้าหมาย พร้อมกรองตามฝ่ายงาน
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-medium text-[#2563EB] bg-white px-2.5 py-1 rounded-full border border-[#DBEAFE]">
+                  พบพนักงาน {modalFilteredEmployees.length} คน {deptFilter !== "all" ? `• แผนก: ${deptFilter}` : ""}
+                </span>
+              </div>
+
+              {/* Row 1: Framework, Dept Filter, and Keyword Search */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Select
+                  label="รูปแบบเป้าหมาย"
+                  value={framework}
+                  onChange={(v) => setFramework(v as GoalFramework)}
+                  options={[
+                    { value: "OKR", label: "OKR (Objectives & Key Results)" },
+                    { value: "KPI", label: "KPI (Key Performance Indicators)" },
+                    { value: "MBO", label: "MBO (Management by Objectives)" },
+                  ]}
+                />
+                <Select
+                  label="ตัวกรองตามแผนก"
+                  value={deptFilter}
+                  onChange={(v) => {
+                    setDeptFilter(v);
+                    const matching = HRM_EMPLOYEES_REF.filter((emp) => v === "all" || emp.department === v);
+                    if (matching.length > 0 && !matching.some((e) => e.employeeCode === employeeCode)) {
+                      setEmployeeCode(matching[0].employeeCode);
+                      setOwnerName(matching[0].name);
+                      setDepartment(matching[0].department);
+                    }
+                  }}
+                  options={[
+                    { value: "all", label: "🏢 ทุกแผนก (พนักงานทั้งหมด)" },
+                    ...uniqueDepartments.map((d) => ({
+                      value: d,
+                      label: `🏢 ${d}`,
+                    })),
+                  ]}
+                />
+                <Input
+                  label="ค้นหาพนักงาน (ชื่อ / รหัส)"
+                  placeholder="เช่น ณัฐพล, EMP-1024..."
+                  value={empSearch}
+                  onChange={(e) => setEmpSearch(e.target.value)}
+                  helperText="พิมพ์เพื่อกรองแบบ Real-time"
+                />
+              </div>
+
+              {/* Row 2: Select Employee */}
+              <div>
+                <Select
+                  label={`เลือกพนักงานผู้รับผิดชอบเป้าหมาย (${modalFilteredEmployees.length} คน)`}
+                  searchable
+                  searchPlaceholder="ค้นหาในตัวเลือก..."
+                  value={employeeCode}
+                  onChange={(code) => {
+                    const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === code);
+                    if (emp) {
+                      setEmployeeCode(emp.employeeCode);
+                      setOwnerName(emp.name);
+                      setDepartment(emp.department);
+                    }
+                  }}
+                  options={
+                    modalFilteredEmployees.length > 0
+                      ? modalFilteredEmployees.map((e) => ({
+                          value: e.employeeCode,
+                          label: `${e.name} (${e.employeeCode})`,
+                          description: `${e.position} • ${e.department}`,
+                        }))
+                      : [
+                          {
+                            value: "",
+                            label: "ไม่พบพนักงานตามเงื่อนไขที่ค้นหา",
+                            disabled: true,
+                          },
+                        ]
+                  }
+                />
+              </div>
+
+              {/* Selected Employee Preview */}
+              {selectedEmployee && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF] px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-xs font-bold text-white shadow-xs">
+                      {selectedEmployee.name.slice(0, 2)}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[#1E293B]">
+                          {selectedEmployee.name}
+                        </span>
+                        <span className="font-mono text-xs font-medium text-[#2563EB] bg-white px-2 py-0.5 rounded border border-[#BFDBFE]">
+                          {selectedEmployee.employeeCode}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[#64748B] mt-0.5">
+                        {selectedEmployee.position} • {selectedEmployee.department}
+                      </div>
+                    </div>
+                  </div>
+                  <Badge variant="primary">เจ้าของเป้าหมาย</Badge>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ส่วนที่ 2: รายละเอียดเป้าหมาย */}
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+            <h4 className="text-sm font-bold text-[#0F172A] border-b border-[#F1F5F9] pb-2.5">
+              รายละเอียดเป้าหมายและค่าน้ำหนัก (Goal Details & Weight)
+            </h4>
+            <div>
+              <Input
+                label="ชื่อเป้าหมาย / ตัวชี้วัด"
+                placeholder="เช่น เพิ่มอัตราการส่งมอบงานตรงเวลาเป็น 95%"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                helperText="ระบุเป้าหมายที่วัดผลได้ชัดเจนและมีกำหนดเวลา"
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="น้ำหนักคะแนน (%)"
+                type="number"
+                min={5}
+                max={100}
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+                helperText="สัดส่วนน้ำหนักคะแนนของเป้าหมายนี้ (แนะนำ 10-40%)"
+              />
+              <Input
+                label="แผนกสังกัด (ดึงอัตโนมัติจากข้อมูลพนักงาน)"
+                value={department}
+                disabled
+                helperText="อ้างอิงตามฝ่ายงานของพนักงานที่เลือก"
+              />
+            </div>
           </div>
-          <Select
-            label="แผนก (HRM)"
-            value={department}
-            onChange={setDepartment}
-            options={TRAINING_DEPARTMENT_OPTIONS.filter((o) => o.value !== "all")}
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input
-              label="ค่าเป้าหมาย (Target)"
-              value={targetLabel}
-              onChange={(e) => setTargetLabel(e.target.value)}
-            />
-            <Input
-              label="ผลจริงปัจจุบัน (Actual)"
-              value={actualLabel}
-              onChange={(e) => setActualLabel(e.target.value)}
-            />
-            <Input
-              label="ความคืบหน้า (%)"
-              type="number"
-              min={0}
-              max={100}
-              value={progressPct}
-              onChange={(e) => setProgressPct(e.target.value)}
-            />
+
+          {/* ส่วนที่ 3: ผลการดำเนินงานจริงและความคืบหน้า */}
+          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4">
+            <h4 className="text-sm font-bold text-[#0F172A] border-b border-[#E2E8F0] pb-2.5">
+              ผลการดำเนินงานจริงและความคืบหน้า (Actual Progress)
+            </h4>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="ค่าเป้าหมายที่กำหนด (Target)"
+                value={targetLabel}
+                onChange={(e) => setTargetLabel(e.target.value)}
+                helperText="เช่น 100% ตามกำหนด หรือ ≤ 2 วันทำการ"
+              />
+              <Input
+                label="ผลจริงปัจจุบัน (Actual)"
+                value={actualLabel}
+                onChange={(e) => setActualLabel(e.target.value)}
+                helperText="เช่น กำลังเริ่มต้น หรือ 2.1 วันทำการ"
+              />
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
+                <Input
+                  label="ความคืบหน้า (%)"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={progressPct}
+                  onChange={(e) => setProgressPct(e.target.value)}
+                  helperText="อัปเดตเปอร์เซ็นต์ความสำเร็จของเป้าหมาย (0-100%)"
+                />
+                <div className="space-y-2 pt-1">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-[#64748B]">
+                      สถานะ:{" "}
+                      <strong className={Number(progressPct) >= 100 ? "text-[#16A34A]" : Number(progressPct) < 60 ? "text-[#DC2626]" : "text-[#2563EB]"}>
+                        {Number(progressPct) >= 100 ? "สำเร็จตามเป้าหมาย (Achieved)" : Number(progressPct) < 60 ? "มีความเสี่ยง (At-Risk)" : "ตามแผนงาน (On-Track)"}
+                      </strong>
+                    </span>
+                    <span className="font-bold text-[#0F172A] text-sm">{progressPct}%</span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        Number(progressPct) >= 100
+                          ? "bg-[#16A34A]"
+                          : Number(progressPct) < 60
+                          ? "bg-[#DC2626]"
+                          : "bg-[#2563EB]"
+                      }`}
+                      style={{ width: `${Math.min(100, Math.max(0, Number(progressPct) || 0))}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </Modal>

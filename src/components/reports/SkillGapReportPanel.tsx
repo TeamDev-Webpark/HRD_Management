@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FolderOpen } from "lucide-react";
+import { Download, Eye, FolderOpen } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
+  Modal,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -26,17 +28,30 @@ interface SkillGapReportPanelProps {
 
 export function SkillGapReportPanel({ rows, onNotify }: SkillGapReportPanelProps) {
   const [search, setSearch] = useState("");
+  const [riskFilter, setRiskFilter] = useState<"all" | "critical" | "normal">("all");
+  const [viewing, setViewing] = useState<SkillGapReportRow | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
+    return rows.filter((r) => {
+      if (riskFilter === "critical" && r.criticalGaps < 8) return false;
+      if (riskFilter === "normal" && r.criticalGaps >= 8) return false;
+      if (!q) return true;
+      return (
         r.deptCode.toLowerCase().includes(q) ||
         r.department.toLowerCase().includes(q) ||
         r.topGapSkill.toLowerCase().includes(q)
-    );
-  }, [rows, search]);
+      );
+    });
+  }, [rows, search, riskFilter]);
+
+  const totals = useMemo(() => {
+    const totalGaps = filtered.reduce((s, r) => s + r.totalGaps, 0);
+    const criticalGaps = filtered.reduce((s, r) => s + r.criticalGaps, 0);
+    const closedGaps = filtered.reduce((s, r) => s + r.closedGaps, 0);
+    const closePct = totalGaps > 0 ? Math.round((closedGaps / totalGaps) * 100) : 0;
+    return { totalGaps, criticalGaps, closedGaps, closePct };
+  }, [filtered]);
 
   const handleExport = () => {
     downloadCsv(
@@ -58,12 +73,24 @@ export function SkillGapReportPanel({ rows, onNotify }: SkillGapReportPanelProps
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="ค้นหาแผนก หรือทักษะที่มี Gap สูงสุด..."
-          className="w-full sm:w-80"
-        />
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="ค้นหาแผนก หรือทักษะที่มี Gap สูงสุด..."
+            className="w-full sm:w-72"
+          />
+          <Select
+            value={riskFilter}
+            onChange={(v) => setRiskFilter(v as "all" | "critical" | "normal")}
+            options={[
+              { value: "all", label: "ระดับ Gap: ทั้งหมด" },
+              { value: "critical", label: "มี Gap เร่งด่วนสูง (≥ 8)" },
+              { value: "normal", label: "ระดับปกติ (< 8)" },
+            ]}
+            className="w-52"
+          />
+        </div>
         <Tooltip content="ดาวน์โหลดรายงานสรุป Skill Gap เป็นไฟล์ CSV">
           <Button
             variant="outline"
@@ -90,7 +117,8 @@ export function SkillGapReportPanel({ rows, onNotify }: SkillGapReportPanelProps
                 <TableHead className="w-[24%]">ทักษะที่พบ Gap สูงสุด</TableHead>
                 <TableHead className="w-[12%] text-center">Gap ทั้งหมด</TableHead>
                 <TableHead className="w-[12%] text-center">Gap เร่งด่วน</TableHead>
-                <TableHead className="w-[28%]">อัตราการปิดช่องว่างทักษะ</TableHead>
+                <TableHead className="w-[24%]">อัตราการปิดช่องว่างทักษะ</TableHead>
+                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -141,13 +169,74 @@ export function SkillGapReportPanel({ rows, onNotify }: SkillGapReportPanelProps
                         </div>
                       </Tooltip>
                     </TableCell>
+                    <TableCell className="text-center">
+                      <Tooltip content="ดูรายละเอียดช่องว่างทักษะรายแผนก">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(row)}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </Tooltip>
+                    </TableCell>
                   </TableRow>
                 );
               })}
+              <TableRow className="bg-[#F8FAFC] font-semibold hover:bg-[#F8FAFC]">
+                <TableCell colSpan={2} className="text-xs font-bold text-[#1E293B]">
+                  รวมทั้งหมด ({filtered.length} แผนก)
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#1E293B]">
+                  {totals.totalGaps} รายการ
+                </TableCell>
+                <TableCell className="text-center text-xs font-bold text-[#DC2626]">
+                  {totals.criticalGaps} รายการ
+                </TableCell>
+                <TableCell className="text-xs font-bold text-emerald-700">
+                  ปิดแล้ว {totals.closedGaps}/{totals.totalGaps} ({totals.closePct}%)
+                </TableCell>
+                <TableCell />
+              </TableRow>
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        open={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={`เจาะลึก Skill Gap — ${viewing?.department ?? ""}`}
+        description={viewing ? `${viewing.deptCode} • ประเมินแล้ว ${viewing.assessedEmployees} คน` : undefined}
+        footer={
+          <Button variant="outline" onClick={() => setViewing(null)}>
+            ปิดหน้าต่าง
+          </Button>
+        }
+      >
+        {viewing && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF]/60 p-3.5 text-xs">
+              <p className="font-bold text-[#2563EB]">ทักษะที่พบช่องว่างสูงสุด (Top Skill Gap)</p>
+              <p className="mt-1 text-sm font-semibold text-[#1E293B]">{viewing.topGapSkill}</p>
+            </div>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3">
+                <p className="text-[11px] text-[#64748B]">Gap ทั้งหมด</p>
+                <p className="mt-1 text-lg font-bold text-[#1E293B]">{viewing.totalGaps}</p>
+              </div>
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#FEF2F2] p-3">
+                <p className="text-[11px] text-[#DC2626]">Gap เร่งด่วน</p>
+                <p className="mt-1 text-lg font-bold text-[#DC2626]">{viewing.criticalGaps}</p>
+              </div>
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#ECFAF5] p-3">
+                <p className="text-[11px] text-[#1CA388]">ปิด Gap แล้ว</p>
+                <p className="mt-1 text-lg font-bold text-[#1CA388]">{viewing.closedGaps}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

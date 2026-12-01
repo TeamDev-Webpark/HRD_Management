@@ -7,6 +7,11 @@ export interface JobFamilyItem {
   name: string;
   nameEn: string;
   departmentScope: string;
+  departmentNames?: string[];
+  familyHead?: string;
+  gradeRange?: string;
+  keyRoles?: string[];
+  coreCompetencies?: string[];
   positionsCount: number;
   employeesCount: number;
   description: string;
@@ -21,6 +26,7 @@ export interface CareerPathItem {
   trackType: CareerTrackType;
   steps: string[];
   minYearsToTop: number;
+  description?: string;
   active: boolean;
 }
 
@@ -34,6 +40,15 @@ export interface CareerRequirementItem {
   minPerfGrade: string;
   requiredSkills: string;
   requiredCert: string;
+  evaluationProcess?: string;
+  notes?: string;
+}
+
+export interface CareerReadinessChecklist {
+  tenureMet: boolean;
+  perfMet: boolean;
+  skillsMet: boolean;
+  certMet: boolean;
 }
 
 export interface EmployeeCareerPlanItem {
@@ -42,12 +57,17 @@ export interface EmployeeCareerPlanItem {
   employeeCode: string;
   employeeName: string;
   department: string;
+  careerPathCode?: string;
   currentPosition: string;
   targetPosition: string;
   trackType: CareerTrackType;
   timeframe: string;
   readiness: number;
+  checklist?: CareerReadinessChecklist;
+  gapToTarget?: string;
   mentorName: string;
+  mentorNotes?: string;
+  linkedIdpCode?: string;
   status: CareerReadinessStatus;
 }
 
@@ -58,6 +78,11 @@ export const INITIAL_JOB_FAMILIES: JobFamilyItem[] = [
     name: "เทคโนโลยีและวิศวกรรมซอฟต์แวร์",
     nameEn: "Technology & Software Engineering",
     departmentScope: "ฝ่ายวิศวกรรมซอฟต์แวร์, ฝ่ายโครงสร้างพื้นฐานไอที",
+    departmentNames: ["ฝ่ายวิศวกรรมซอฟต์แวร์"],
+    familyHead: "ธนกร ศิริสวัสดิ์ (VP Engineering)",
+    gradeRange: "JG-04 – JG-09",
+    keyRoles: ["Software Engineer", "Senior Software Engineer", "Tech Lead", "Engineering Manager", "Principal Architect"],
+    coreCompetencies: ["FC-01", "FC-02", "MC-02"],
     positionsCount: 12,
     employeesCount: 118,
     description: "ครอบคลุมสายงานพัฒนาซอฟต์แวร์ สถาปัตยกรรมระบบ Cloud และความปลอดภัยไซเบอร์",
@@ -68,7 +93,12 @@ export const INITIAL_JOB_FAMILIES: JobFamilyItem[] = [
     code: "JF-HR",
     name: "บริหารและพัฒนาทรัพยากรบุคคล",
     nameEn: "People & Organization (HR)",
-    departmentScope: "ฝ่ายทรัพยากรบุคคล, ฝ่ายพัฒนาทรัพยากรบุคคล",
+    departmentScope: "ฝ่ายพัฒนาทรัพยากรบุคคล (HRD)",
+    departmentNames: ["ฝ่ายพัฒนาทรัพยากรบุคคล (HRD)"],
+    familyHead: "พิมพ์ชนก วัฒนากูล (HRD Manager)",
+    gradeRange: "JG-04 – JG-08",
+    keyRoles: ["HR Officer", "HR Business Partner", "HRD Specialist", "HRD Manager"],
+    coreCompetencies: ["CC-01", "CC-02", "FC-02"],
     positionsCount: 7,
     employeesCount: 34,
     description: "สายงาน HRM, HRBP, การพัฒนาบุคลากร (HRD) และ People Analytics",
@@ -80,6 +110,11 @@ export const INITIAL_JOB_FAMILIES: JobFamilyItem[] = [
     name: "การขายและการตลาดเชิงพาณิชย์",
     nameEn: "Commercial & Key Accounts",
     departmentScope: "ฝ่ายขายและการตลาด",
+    departmentNames: ["ฝ่ายขายและการตลาด"],
+    familyHead: "วราภรณ์ สุขสวัสดิ์ (Head of Enterprise Sales)",
+    gradeRange: "JG-04 – JG-09",
+    keyRoles: ["Account Executive", "Key Account Manager", "Sales Manager", "Head of Enterprise Sales"],
+    coreCompetencies: ["CC-01", "CC-02", "MC-01"],
     positionsCount: 9,
     employeesCount: 96,
     description: "สายงานบริหารลูกค้ารายใหญ่ พัฒนาธุรกิจ และการตลาดดิจิทัล",
@@ -91,6 +126,11 @@ export const INITIAL_JOB_FAMILIES: JobFamilyItem[] = [
     name: "ปฏิบัติการและส่งมอบบริการ",
     nameEn: "Operations & Service Delivery",
     departmentScope: "ฝ่ายปฏิบัติการและบริการ",
+    departmentNames: ["ฝ่ายปฏิบัติการและบริการ"],
+    familyHead: "สุรชัย มั่นคง (Operations Manager)",
+    gradeRange: "JG-03 – JG-08",
+    keyRoles: ["Operations Officer", "Operations Supervisor", "Operations Manager", "Head of Operations"],
+    coreCompetencies: ["CC-01", "MC-01"],
     positionsCount: 10,
     employeesCount: 142,
     description: "สายงานบริหารการส่งมอบบริการ ศูนย์ปฏิบัติการ และควบคุมมาตรฐาน SLA",
@@ -102,6 +142,11 @@ export const INITIAL_JOB_FAMILIES: JobFamilyItem[] = [
     name: "ข้อมูลและปัญญาประดิษฐ์",
     nameEn: "Data & AI Analytics",
     departmentScope: "ฝ่ายวิศวกรรมข้อมูลและกลยุทธ์",
+    departmentNames: ["ฝ่ายวิศวกรรมข้อมูลและกลยุทธ์"],
+    familyHead: "อภิชาติ ธรรมาภิบาล",
+    gradeRange: "JG-05 – JG-09",
+    keyRoles: ["Data Analyst", "Data Engineer", "Senior Data Scientist", "Head of Data"],
+    coreCompetencies: ["FC-02", "MC-02"],
     positionsCount: 6,
     employeesCount: 28,
     description: "สายงานวิเคราะห์ข้อมูลธุรกิจ Data Engineering และประยุกต์ใช้ AI",
@@ -113,6 +158,11 @@ export const INITIAL_JOB_FAMILIES: JobFamilyItem[] = [
     name: "ออกแบบผลิตภัณฑ์และประสบการณ์ผู้ใช้",
     nameEn: "Product Design & UX",
     departmentScope: "ฝ่ายออกแบบผลิตภัณฑ์และ UX",
+    departmentNames: ["ฝ่ายออกแบบผลิตภัณฑ์และ UX"],
+    familyHead: "อภิชาติ ธรรมาภิบาล",
+    gradeRange: "JG-04 – JG-08",
+    keyRoles: ["UX/UI Designer", "Senior Product Designer", "Design Lead"],
+    coreCompetencies: ["CC-01", "CC-02"],
     positionsCount: 5,
     employeesCount: 24,
     description: "สายงาน UX Research, UI Design, Design System และ Product Strategy",
@@ -124,6 +174,11 @@ export const INITIAL_JOB_FAMILIES: JobFamilyItem[] = [
     name: "การเงิน บัญชี และวิเคราะห์ธุรกิจ",
     nameEn: "Finance & Accounting",
     departmentScope: "ฝ่ายการเงินและบัญชี",
+    departmentNames: ["ฝ่ายการเงินและบัญชี"],
+    familyHead: "รัตนาภรณ์ กิจเจริญ",
+    gradeRange: "JG-04 – JG-08",
+    keyRoles: ["Accountant", "Financial Analyst", "Senior Financial Analyst", "Finance Manager"],
+    coreCompetencies: ["FC-02", "MC-02"],
     positionsCount: 7,
     employeesCount: 40,
     description: "สายงานบัญชีบริหาร ควบคุมงบประมาณ FP&A และการวิเคราะห์การลงทุน",
@@ -295,12 +350,17 @@ export const INITIAL_EMPLOYEE_CAREER_PLANS: EmployeeCareerPlanItem[] = [
     employeeCode: "EMP-1024",
     employeeName: "ณัฐพล เจริญสุข",
     department: "ฝ่ายวิศวกรรมซอฟต์แวร์",
+    careerPathCode: "CP-TECH-M",
     currentPosition: "Senior Software Engineer (JG-06)",
     targetPosition: "Engineering Team Lead (JG-07)",
     trackType: "Management",
     timeframe: "ภายใน 12 เดือน",
     readiness: 82,
+    checklist: { tenureMet: true, perfMet: true, skillsMet: false, certMet: true },
+    gapToTarget: "อยู่ระหว่างยกระดับ People Leadership Lv.3 ผ่านโปรเจกต์ย้ายระบบ Auth ข้าม 3 ทีม",
     mentorName: "ธนกร ศิริสวัสดิ์",
+    mentorNotes: "ทักษะ Technical และ Architecture พร้อมแล้ว เหลือเก็บประสบการณ์บริหารทีมข้ามสายงาน",
+    linkedIdpCode: "IDP-69-01",
     status: "developing",
   },
   {
@@ -309,12 +369,17 @@ export const INITIAL_EMPLOYEE_CAREER_PLANS: EmployeeCareerPlanItem[] = [
     employeeCode: "EMP-1045",
     employeeName: "ปวีณา เลิศศิริ",
     department: "ฝ่ายทรัพยากรบุคคล",
+    careerPathCode: "CP-HR-D",
     currentPosition: "HR Business Partner (JG-06)",
     targetPosition: "HRD Manager (JG-08)",
     trackType: "Dual",
     timeframe: "ภายใน 18 เดือน",
     readiness: 90,
+    checklist: { tenureMet: true, perfMet: true, skillsMet: true, certMet: true },
+    gapToTarget: "ผ่านเกณฑ์ครบทั้ง 4 ด้าน พร้อมเสนอชื่อต่อคณะกรรมการเลื่อนระดับรอบถัดไป",
     mentorName: "พิมพ์ชนก วัฒนากูล",
+    mentorNotes: "ผลงาน People Analytics โดดเด่นมาก สามารถบริหารโครงการระดับองค์กรได้",
+    linkedIdpCode: "IDP-69-02",
     status: "ready-now",
   },
   {
@@ -323,12 +388,17 @@ export const INITIAL_EMPLOYEE_CAREER_PLANS: EmployeeCareerPlanItem[] = [
     employeeCode: "EMP-1088",
     employeeName: "ศิริพร รัตนวงศ์",
     department: "ฝ่ายขายและการตลาด",
+    careerPathCode: "CP-COM-M",
     currentPosition: "Key Account Manager (JG-06)",
     targetPosition: "Sales Team Lead (JG-07)",
     trackType: "Management",
     timeframe: "ภายใน 6 เดือน",
     readiness: 95,
+    checklist: { tenureMet: true, perfMet: true, skillsMet: true, certMet: true },
+    gapToTarget: "พร้อมเลื่อนระดับทันที (Ready Now)",
     mentorName: "วราภรณ์ สุขสวัสดิ์",
+    mentorNotes: "รักษา Retention ลูกค้ารายใหญ่ได้ดีเยี่ยม และช่วยโค้ชน้องในทีมขายได้แล้ว",
+    linkedIdpCode: "IDP-69-04",
     status: "ready-now",
   },
   {
@@ -337,12 +407,17 @@ export const INITIAL_EMPLOYEE_CAREER_PLANS: EmployeeCareerPlanItem[] = [
     employeeCode: "EMP-1071",
     employeeName: "อรรถพล แสงทอง",
     department: "ฝ่ายปฏิบัติการและบริการ",
+    careerPathCode: "CP-OPS-M",
     currentPosition: "Operations Supervisor (JG-05)",
     targetPosition: "Operations Manager (JG-07)",
     trackType: "Management",
     timeframe: "ภายใน 24 เดือน",
     readiness: 55,
+    checklist: { tenureMet: true, perfMet: true, skillsMet: false, certMet: false },
+    gapToTarget: "ต้องพัฒนาทักษะ Coaching Lv.3 และเตรียมสอบต่ออายุใบรับรอง PMP",
     mentorName: "สุรชัย มั่นคง",
+    mentorNotes: "เน้นการโค้ชชิ่ง 1-on-1 ให้สม่ำเสมอและลดการสั่งการโดยตรง",
+    linkedIdpCode: "IDP-69-03",
     status: "exploring",
   },
   {
@@ -351,12 +426,17 @@ export const INITIAL_EMPLOYEE_CAREER_PLANS: EmployeeCareerPlanItem[] = [
     employeeCode: "EMP-1052",
     employeeName: "ภูมิพัฒน์ อินทรักษา",
     department: "ฝ่ายวิศวกรรมซอฟต์แวร์",
+    careerPathCode: "CP-TECH-S",
     currentPosition: "Tech Lead (JG-07)",
     targetPosition: "Principal Architect (JG-08)",
     trackType: "Specialist",
     timeframe: "ภายใน 12 เดือน",
     readiness: 78,
+    checklist: { tenureMet: true, perfMet: true, skillsMet: false, certMet: true },
+    gapToTarget: "พัฒนาการคิดเชิงกลยุทธ์ระดับองค์กรและจัดทำ Tech Roadmap 2570",
     mentorName: "ธนกร ศิริสวัสดิ์",
+    mentorNotes: "อยู่ระหว่าง Executive Mentoring กับ CTO เดือนละ 1 ครั้ง",
+    linkedIdpCode: "IDP-69-05",
     status: "developing",
   },
 ];

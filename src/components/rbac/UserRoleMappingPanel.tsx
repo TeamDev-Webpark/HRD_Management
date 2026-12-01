@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import {
   Badge,
+  Button,
   EmptyState,
+  Input,
+  Modal,
   SearchBar,
   Select,
   Table,
@@ -17,22 +20,85 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type { RoleDefinition, UserRoleMappingItem } from "@/data/mock/rbacData";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 
 interface UserRoleMappingPanelProps {
   users: UserRoleMappingItem[];
   roles: RoleDefinition[];
   onAssignRole: (user: UserRoleMappingItem, nextRoleId: string) => void;
+  onAddUserRole: (
+    employeeCode: string,
+    roleId: string,
+    email: string,
+    status: "active" | "suspended",
+    note?: string
+  ) => void;
+  onToggleUserStatus: (user: UserRoleMappingItem) => void;
+  onRemoveUserRole: (user: UserRoleMappingItem) => void;
 }
 
 export function UserRoleMappingPanel({
   users,
   roles,
   onAssignRole,
+  onAddUserRole,
+  onToggleUserStatus,
+  onRemoveUserRole,
 }: UserRoleMappingPanelProps) {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [addOpen, setAddOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<UserRoleMappingItem | null>(null);
 
   const activeRoles = useMemo(() => roles.filter((r) => r.active), [roles]);
+  const unmappedEmployees = useMemo(() => {
+    const mappedCodes = new Set(users.map((u) => u.employeeCode));
+    return HRM_EMPLOYEES_REF.filter((e) => !mappedCodes.has(e.employeeCode));
+  }, [users]);
+
+  const [selectedEmpCode, setSelectedEmpCode] = useState(
+    () => unmappedEmployees[0]?.employeeCode ?? HRM_EMPLOYEES_REF[0]?.employeeCode ?? ""
+  );
+  const [selectedRoleId, setSelectedRoleId] = useState(() => activeRoles[0]?.id ?? "");
+  const [formEmail, setFormEmail] = useState("");
+  const [formStatus, setFormStatus] = useState<"active" | "suspended">("active");
+  const [formNote, setFormNote] = useState("");
+
+  const selectedEmp = useMemo(
+    () => HRM_EMPLOYEES_REF.find((e) => e.employeeCode === selectedEmpCode) ?? unmappedEmployees[0],
+    [selectedEmpCode, unmappedEmployees]
+  );
+
+  const selectedRole = useMemo(
+    () => activeRoles.find((r) => r.id === selectedRoleId) ?? activeRoles[0],
+    [selectedRoleId, activeRoles]
+  );
+
+  const selectedRolePermCount = useMemo(() => {
+    if (!selectedRole) return 0;
+    return Object.values(selectedRole.permissions).reduce((s, arr) => s + arr.length, 0);
+  }, [selectedRole]);
+
+  const openAdd = () => {
+    const firstEmp = unmappedEmployees[0] ?? HRM_EMPLOYEES_REF[0];
+    setSelectedEmpCode(firstEmp?.employeeCode ?? "");
+    setFormEmail(firstEmp ? `${firstEmp.employeeCode.toLowerCase()}@company.co.th` : "");
+    setSelectedRoleId(activeRoles[0]?.id ?? "");
+    setFormStatus("active");
+    setFormNote("");
+    setAddOpen(true);
+  };
+
+  const handleEmpChange = (code: string) => {
+    setSelectedEmpCode(code);
+    setFormEmail(`${code.toLowerCase()}@company.co.th`);
+  };
+
+  const handleConfirmAdd = () => {
+    if (!selectedEmpCode || !selectedRoleId) return;
+    onAddUserRole(selectedEmpCode, selectedRoleId, formEmail, formStatus, formNote);
+    setAddOpen(false);
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -69,9 +135,13 @@ export function UserRoleMappingPanel({
             className="w-56"
           />
         </div>
-        <div className="text-xs text-[#64748B]">
-          เปลี่ยนบทบาทในคอลัมน์ขวาเพื่ออัปเดตสิทธิ์และบันทึก Audit Log อัตโนมัติ
-        </div>
+        <Button
+          variant="primary"
+          leftIcon={<Plus className="h-4 w-4" />}
+          onClick={openAdd}
+        >
+          เพิ่มผู้ใช้งานเข้าบทบาท
+        </Button>
       </div>
 
       {filtered.length === 0 ? (
@@ -85,11 +155,12 @@ export function UserRoleMappingPanel({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[26%]">รหัส / ผู้ใช้งาน</TableHead>
-                <TableHead className="w-[24%]">ตำแหน่งและแผนก</TableHead>
-                <TableHead className="w-[14%] text-center">วันที่กำหนดสิทธิ์</TableHead>
+                <TableHead className="w-[24%]">รหัส / ผู้ใช้งาน</TableHead>
+                <TableHead className="w-[22%]">ตำแหน่งและแผนก</TableHead>
+                <TableHead className="w-[13%] text-center">วันที่กำหนดสิทธิ์</TableHead>
                 <TableHead className="w-[11%] text-center">สถานะบัญชี</TableHead>
-                <TableHead className="w-[25%]">บทบาทที่ได้รับมอบหมาย (Role)</TableHead>
+                <TableHead className="w-[24%]">บทบาทที่ได้รับมอบหมาย (Role)</TableHead>
+                <TableHead className="w-[6%] text-center">ลบ</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -110,10 +181,22 @@ export function UserRoleMappingPanel({
                     {user.assignedDate}
                   </TableCell>
                   <TableCell className="text-center">
-                    <Tooltip content="บัญชีผู้ใช้งานเชื่อมต่อกับระบบ HRM ปกติ">
-                      <Badge variant={user.status === "active" ? "success" : "danger"} dot>
-                        {user.status === "active" ? "ใช้งาน" : "ระงับ"}
-                      </Badge>
+                    <Tooltip
+                      content={
+                        user.status === "active"
+                          ? "คลิกเพื่อระงับสิทธิ์การเข้าถึงชั่วคราว"
+                          : "คลิกเพื่อเปิดใช้งานบัญชีผู้ใช้"
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onToggleUserStatus(user)}
+                        className="cursor-pointer"
+                      >
+                        <Badge variant={user.status === "active" ? "success" : "danger"} dot>
+                          {user.status === "active" ? "ใช้งาน" : "ระงับ"}
+                        </Badge>
+                      </button>
                     </Tooltip>
                   </TableCell>
                   <TableCell>
@@ -124,12 +207,167 @@ export function UserRoleMappingPanel({
                       options={activeRoles.map((r) => ({ value: r.id, label: r.name }))}
                     />
                   </TableCell>
+                  <TableCell className="text-center">
+                    <Tooltip content="นำผู้ใช้งานออกจากรายการกำหนดสิทธิ์">
+                      <button
+                        type="button"
+                        onClick={() => setRemoveTarget(user)}
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </Tooltip>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="เพิ่มผู้ใช้งานเข้าบทบาท (User-Role Mapping)"
+        description="เลือกพนักงานจากฐานข้อมูล HRM เพื่อกำหนดบทบาทการเข้าถึงระบบ HRD"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setAddOpen(false)}>
+              ยกเลิก
+            </Button>
+            <Button onClick={handleConfirmAdd} disabled={unmappedEmployees.length === 0}>
+              บันทึกการกำหนดบทบาท
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {unmappedEmployees.length === 0 ? (
+            <p className="rounded-xl bg-[#F8FAFC] p-4 text-center text-xs text-[#64748B]">
+              พนักงานในฐานข้อมูล HRM ถูกกำหนดบทบาทครบทุกคนแล้ว
+            </p>
+          ) : (
+            <>
+              <Select
+                label="พนักงาน (อ้างอิง HRM)"
+                required
+                searchable
+                value={selectedEmpCode}
+                onChange={handleEmpChange}
+                options={unmappedEmployees.map((e) => ({
+                  value: e.employeeCode,
+                  label: `${e.name} (${e.department})`,
+                }))}
+              />
+
+              {selectedEmp && (
+                <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-xs">
+                  <div>
+                    <span className="text-[#64748B]">รหัสพนักงาน: </span>
+                    <span className="font-mono font-semibold text-[#1E293B]">
+                      {selectedEmp.employeeCode}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[#64748B]">ตำแหน่ง: </span>
+                    <span className="font-semibold text-[#1E293B]">{selectedEmp.position}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#64748B]">แผนก: </span>
+                    <span className="font-medium text-[#1E293B]">{selectedEmp.department}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#64748B]">หัวหน้างาน: </span>
+                    <span className="font-medium text-[#1E293B]">
+                      {selectedEmp.managerName || "ผู้บริหาร"}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <Input
+                  label="อีเมลองค์กร"
+                  required
+                  value={formEmail}
+                  onChange={(e) => setFormEmail(e.target.value)}
+                />
+                <Select
+                  label="สถานะบัญชีเริ่มต้น"
+                  value={formStatus}
+                  onChange={(v) => setFormStatus(v as "active" | "suspended")}
+                  options={[
+                    { value: "active", label: "เปิดใช้งานทันที (Active)" },
+                    { value: "suspended", label: "ระงับชั่วคราว (Suspended)" },
+                  ]}
+                />
+              </div>
+
+              <Select
+                label="บทบาทที่ต้องการมอบหมาย"
+                required
+                value={selectedRoleId}
+                onChange={setSelectedRoleId}
+                options={activeRoles.map((r) => ({
+                  value: r.id,
+                  label: `${r.name} (${r.code})`,
+                }))}
+              />
+
+              {selectedRole && (
+                <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF]/60 p-3 text-xs">
+                  <div className="flex items-center justify-between font-semibold text-[#2563EB]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      สิทธิ์ที่จะได้รับ: {selectedRole.name}
+                    </span>
+                    <span>{selectedRolePermCount} / 60 สิทธิ์</span>
+                  </div>
+                  <p className="mt-1 text-[#475569]">{selectedRole.description}</p>
+                </div>
+              )}
+
+              <Input
+                label="เหตุผล / หมายเหตุการกำหนดสิทธิ์ (บันทึกเข้า Audit Log)"
+                placeholder="เช่น มอบหมายสิทธิ์ผู้ประสานงานฝึกอบรมประจำฝ่าย"
+                value={formNote}
+                onChange={(e) => setFormNote(e.target.value)}
+              />
+            </>
+          )}
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(removeTarget)}
+        onClose={() => setRemoveTarget(null)}
+        title="ยืนยันการนำผู้ใช้งานออกจากบทบาท"
+        description={
+          removeTarget
+            ? `ต้องการนำ "${removeTarget.employeeName}" (${removeTarget.employeeCode}) ออกจากรายการสิทธิ์ HRD ใช่หรือไม่?`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setRemoveTarget(null)}>
+              ยกเลิก
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (removeTarget) onRemoveUserRole(removeTarget);
+                setRemoveTarget(null);
+              }}
+            >
+              ยืนยันการนำออก
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#475569]">
+          การดำเนินการนี้จะถูกบันทึกเข้าสู่ระบบ Audit Log โดยอัตโนมัติ
+        </p>
+      </Modal>
     </div>
   );
 }

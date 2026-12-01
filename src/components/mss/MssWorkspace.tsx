@@ -201,7 +201,14 @@ export function MssWorkspace() {
               nextTeam.forEach((m) => {
                 const prev = team.find((p) => p.id === m.id);
                 if (prev && prev.managerScore !== m.managerScore && m.managerScore !== null) {
-                  rateTeamMember(m.id, m.managerScore);
+                  rateTeamMember(
+                    m.id,
+                    m.managerScore,
+                    m.managerFeedback,
+                    m.strengths,
+                    m.developmentAreas,
+                    m.oneOnOneCompleted
+                  );
                 }
               });
             }}

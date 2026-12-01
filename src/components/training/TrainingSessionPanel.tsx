@@ -49,6 +49,79 @@ const MODE_BADGE: Record<
   Hybrid: { variant: "neutral", hint: "รองรับทั้งเข้าห้องอบรมจริงและเรียนออนไลน์พร้อมกัน" },
 };
 
+const THAI_MONTH_MAP: Record<string, number> = {
+  "ม.ค.": 1, "ก.พ.": 2, "มี.ค.": 3, "เม.ย.": 4, "พ.ค.": 5, "มิ.ย.": 6,
+  "ก.ค.": 7, "ส.ค.": 8, "ก.ย.": 9, "ต.ค.": 10, "พ.ย.": 11, "ธ.ค.": 12,
+};
+
+const THAI_MONTHS_SHORT = [
+  "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+  "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+];
+
+function formatThaiDateRange(startIso: string, endIso: string): string {
+  if (!startIso && !endIso) return "";
+  if (startIso && !endIso) {
+    const [y, m, d] = startIso.split("-").map(Number);
+    return `${d} ${THAI_MONTHS_SHORT[(m || 1) - 1]} ${(y || 2026) + 543}`;
+  }
+  if (!startIso && endIso) {
+    const [y, m, d] = endIso.split("-").map(Number);
+    return `ถึง ${d} ${THAI_MONTHS_SHORT[(m || 1) - 1]} ${(y || 2026) + 543}`;
+  }
+
+  const [y1, m1, d1] = startIso.split("-").map(Number);
+  const [y2, m2, d2] = endIso.split("-").map(Number);
+  const thY1 = (y1 || 2026) + 543;
+  const thY2 = (y2 || 2026) + 543;
+
+  if (y1 === y2) {
+    if (m1 === m2) {
+      if (d1 === d2) {
+        return `${d1} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} ${thY1}`;
+      }
+      return `${d1}–${d2} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} ${thY1}`;
+    }
+    return `${d1} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} – ${d2} ${THAI_MONTHS_SHORT[(m2 || 1) - 1]} ${thY1}`;
+  }
+  return `${d1} ${THAI_MONTHS_SHORT[(m1 || 1) - 1]} ${thY1} – ${d2} ${THAI_MONTHS_SHORT[(m2 || 1) - 1]} ${thY2}`;
+}
+
+function formatThaiSingleDate(iso: string): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return "";
+  return `${d} ${THAI_MONTHS_SHORT[(m || 1) - 1]} ${(y || 2026) + 543}`;
+}
+
+function parseThaiDateRange(text: string): { start: string; end: string } | null {
+  if (!text) return null;
+  const m1 = text.match(/(\d{1,2})\s+([^\s]+)\s*[–-]\s*(\d{1,2})\s+([^\s]+)\s+(\d{4})/);
+  if (m1) {
+    const d1 = parseInt(m1[1]);
+    const mo1 = THAI_MONTH_MAP[m1[2]] || 1;
+    const d2 = parseInt(m1[3]);
+    const mo2 = THAI_MONTH_MAP[m1[4]] || 12;
+    const yr = parseInt(m1[5]) - 543;
+    return {
+      start: `${yr}-${String(mo1).padStart(2, "0")}-${String(d1).padStart(2, "0")}`,
+      end: `${yr}-${String(mo2).padStart(2, "0")}-${String(d2).padStart(2, "0")}`,
+    };
+  }
+  const m2 = text.match(/(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([^\s]+)\s+(\d{4})/);
+  if (m2) {
+    const d1 = parseInt(m2[1]);
+    const d2 = parseInt(m2[2]);
+    const mo = THAI_MONTH_MAP[m2[3]] || 12;
+    const yr = parseInt(m2[4]) - 543;
+    return {
+      start: `${yr}-${String(mo).padStart(2, "0")}-${String(d1).padStart(2, "0")}`,
+      end: `${yr}-${String(mo).padStart(2, "0")}-${String(d2).padStart(2, "0")}`,
+    };
+  }
+  return null;
+}
+
 export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSessionPanelProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | SessionStatus>("all");
@@ -60,8 +133,10 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
   const [courseTitle, setCourseTitle] = useState("");
   const [batchName, setBatchName] = useState("รุ่นที่ 1 / 2569");
   const [trainerName, setTrainerName] = useState("");
-  const [dateRange, setDateRange] = useState("");
-  const [timeRange, setTimeRange] = useState("09:00 – 16:00 น.");
+  const [startDate, setStartDate] = useState("2026-12-18");
+  const [endDate, setEndDate] = useState("2026-12-19");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("16:00");
   const [location, setLocation] = useState("");
   const [deliveryMode, setDeliveryMode] = useState<TrainingSessionItem["deliveryMode"]>("Onsite");
   const [capacity, setCapacity] = useState("30");
@@ -90,8 +165,10 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
     setCourseTitle("");
     setBatchName("รุ่นที่ 1 / 2569");
     setTrainerName("ดร.ภาณุพงศ์ รัตนชัย");
-    setDateRange("18–19 ธ.ค. 2569");
-    setTimeRange("09:00 – 16:00 น.");
+    setStartDate("2026-12-18");
+    setEndDate("2026-12-19");
+    setStartTime("09:00");
+    setEndTime("16:00");
     setLocation("ห้องอบรม Innovation Hall ชั้น 8");
     setDeliveryMode("Onsite");
     setCapacity("30");
@@ -104,8 +181,17 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
     setCourseTitle(item.courseTitle);
     setBatchName(item.batchName);
     setTrainerName(item.trainerName);
-    setDateRange(item.dateRange);
-    setTimeRange(item.timeRange);
+    const parsed = parseThaiDateRange(item.dateRange);
+    setStartDate(parsed?.start || "2026-12-18");
+    setEndDate(parsed?.end || "2026-12-19");
+    const timeMatch = item.timeRange.match(/(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+    if (timeMatch) {
+      setStartTime(timeMatch[1]);
+      setEndTime(timeMatch[2]);
+    } else {
+      setStartTime("09:00");
+      setEndTime("16:00");
+    }
     setLocation(item.location);
     setDeliveryMode(item.deliveryMode);
     setCapacity(String(item.capacity));
@@ -115,6 +201,9 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
 
   const handleSave = () => {
     if (!courseTitle.trim()) return;
+    const computedDate = formatThaiDateRange(startDate, endDate) || "18–19 ธ.ค. 2569";
+    const computedTime = `${startTime} – ${endTime} น.`;
+
     if (editingId) {
       onChange(
         items.map((item) =>
@@ -124,8 +213,8 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
                 courseTitle: courseTitle.trim(),
                 batchName: batchName.trim() || item.batchName,
                 trainerName: trainerName.trim() || item.trainerName,
-                dateRange: dateRange.trim() || item.dateRange,
-                timeRange: timeRange.trim() || item.timeRange,
+                dateRange: computedDate,
+                timeRange: computedTime,
                 location: location.trim() || item.location,
                 deliveryMode,
                 capacity: Math.max(1, Number(capacity) || 1),
@@ -143,8 +232,8 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
         courseTitle: courseTitle.trim(),
         batchName: batchName.trim() || "รุ่นที่ 1 / 2569",
         trainerName: trainerName.trim() || "วิทยากรภายใน",
-        dateRange: dateRange.trim() || "รอระบุวันที่",
-        timeRange: timeRange.trim() || "09:00 – 16:00 น.",
+        dateRange: computedDate,
+        timeRange: computedTime,
         location: location.trim() || "ห้องประชุมสำนักงานใหญ่",
         deliveryMode,
         enrolled: 0,
@@ -347,72 +436,129 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
         }
       >
         <div className="space-y-4">
-          <Input
-            label="ชื่อหลักสูตร"
-            placeholder="เช่น Generative AI & Prompt Engineering for Work"
-            value={courseTitle}
-            onChange={(e) => setCourseTitle(e.target.value)}
-            required
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="ชื่อรุ่น (Batch)"
-              value={batchName}
-              onChange={(e) => setBatchName(e.target.value)}
-            />
-            <Input
-              label="วิทยากรผู้สอน"
-              value={trainerName}
-              onChange={(e) => setTrainerName(e.target.value)}
-            />
+          {/* ส่วนที่ 1: ข้อมูลหลักสูตรและรุ่น */}
+          <div>
+            <label className="text-xs font-semibold text-[#0F172A] mb-2 block">
+              ข้อมูลหลักสูตรและรุ่นอบรม (Course & Batch Information)
+            </label>
+            <div className="space-y-3">
+              <Input
+                label="ชื่อหลักสูตร"
+                placeholder="เช่น Generative AI & Prompt Engineering for Work"
+                value={courseTitle}
+                onChange={(e) => setCourseTitle(e.target.value)}
+                helperText="ชื่อหลักสูตรอบรมที่จะแสดงให้พนักงานเลือกสมัคร"
+                required
+              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="ชื่อรุ่น (Batch)"
+                  value={batchName}
+                  onChange={(e) => setBatchName(e.target.value)}
+                  helperText="เช่น รุ่นที่ 1 / 2569"
+                />
+                <Input
+                  label="วิทยากรผู้สอน"
+                  value={trainerName}
+                  onChange={(e) => setTrainerName(e.target.value)}
+                  helperText="ชื่อวิทยากรหรือสถาบันผู้บรรยาย"
+                />
+              </div>
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="วันที่จัดอบรม"
-              placeholder="เช่น 18–19 ธ.ค. 2569"
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-            />
-            <Input
-              label="ช่วงเวลา"
-              value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value)}
-            />
+
+          {/* ส่วนที่ 2: กำหนดการจัดอบรม */}
+          <div className="border-t border-[#F1F5F9] pt-2">
+            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
+              กำหนดการจัดอบรม (Training Schedule)
+            </label>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="วันเริ่มต้นอบรม"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    if (!endDate || endDate < e.target.value) setEndDate(e.target.value);
+                  }}
+                  helperText={`เริ่มอบรม: ${formatThaiSingleDate(startDate)}`}
+                  required
+                />
+                <Input
+                  label="วันสิ้นสุดอบรม"
+                  type="date"
+                  value={endDate}
+                  min={startDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  helperText={`สิ้นสุดอบรม: ${formatThaiSingleDate(endDate)}`}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="เวลาเริ่มอบรม"
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  helperText="เวลาเริ่มเรียนต่อวัน"
+                />
+                <Input
+                  label="เวลาสิ้นสุดอบรม"
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  helperText="เวลาเลิกเรียนต่อวัน"
+                />
+              </div>
+            </div>
           </div>
-          <Input
-            label="สถานที่ / ช่องทางออนไลน์"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Select
-              label="รูปแบบการอบรม"
-              value={deliveryMode}
-              onChange={(v) => setDeliveryMode(v as TrainingSessionItem["deliveryMode"])}
-              options={[
-                { value: "Onsite", label: "Onsite (ห้องเรียน)" },
-                { value: "Online", label: "Online (สดออนไลน์)" },
-                { value: "Hybrid", label: "Hybrid (ผสมผสาน)" },
-              ]}
-            />
-            <Input
-              label="จำนวนรับ (คน)"
-              type="number"
-              min={1}
-              value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
-            />
-            <Select
-              label="สถานะรุ่น"
-              value={status}
-              onChange={(v) => setStatus(v as SessionStatus)}
-              options={[
-                { value: "open", label: "เปิดรับสมัคร" },
-                { value: "ongoing", label: "กำลังอบรม" },
-                { value: "completed", label: "เสร็จสิ้น" },
-                { value: "cancelled", label: "ยกเลิกรุ่น" },
-              ]}
-            />
+
+          {/* ส่วนที่ 3: สถานที่และจำนวนรับ */}
+          <div className="border-t border-[#F1F5F9] pt-2">
+            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
+              สถานที่และจำนวนผู้เรียน (Location & Capacity)
+            </label>
+            <div className="space-y-3">
+              <Input
+                label="สถานที่ / ช่องทางออนไลน์"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                helperText="ห้องอบรม หรือ ลิงก์ MS Teams / Zoom"
+              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Select
+                  label="รูปแบบการอบรม"
+                  value={deliveryMode}
+                  onChange={(v) => setDeliveryMode(v as TrainingSessionItem["deliveryMode"])}
+                  options={[
+                    { value: "Onsite", label: "Onsite (ห้องเรียน)" },
+                    { value: "Online", label: "Online (สดออนไลน์)" },
+                    { value: "Hybrid", label: "Hybrid (ผสมผสาน)" },
+                  ]}
+                />
+                <Input
+                  label="จำนวนรับ (คน)"
+                  type="number"
+                  min={1}
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                  helperText="ที่นั่งสูงสุดต่อรุ่น"
+                />
+                <Select
+                  label="สถานะรุ่น"
+                  value={status}
+                  onChange={(v) => setStatus(v as SessionStatus)}
+                  options={[
+                    { value: "open", label: "เปิดรับสมัคร" },
+                    { value: "ongoing", label: "กำลังอบรม" },
+                    { value: "completed", label: "เสร็จสิ้น" },
+                    { value: "cancelled", label: "ยกเลิกรุ่น" },
+                  ]}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </Modal>

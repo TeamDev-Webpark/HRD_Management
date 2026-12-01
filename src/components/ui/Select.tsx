@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export interface SelectOption {
@@ -24,6 +24,8 @@ interface SelectProps {
   disabled?: boolean;
   id?: string;
   className?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }
 
 interface MenuPosition {
@@ -46,6 +48,8 @@ export function Select({
   disabled = false,
   id,
   className = "",
+  searchable = false,
+  searchPlaceholder = "ค้นหา...",
 }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
@@ -57,9 +61,22 @@ export function Select({
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const displayOptions = useMemo(() => {
+    if (!searchable || !searchQuery.trim()) return options;
+    const q = searchQuery.toLowerCase();
+    return options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        opt.value.toLowerCase().includes(q) ||
+        (opt.description && opt.description.toLowerCase().includes(q))
+    );
+  }, [options, searchable, searchQuery]);
 
   const selectedOption = options.find((opt) => opt.value === currentValue);
 
@@ -70,13 +87,14 @@ export function Select({
     }
     onChange?.(opt.value);
     setOpen(false);
+    setSearchQuery("");
     triggerRef.current?.focus();
   };
 
   const updatePosition = () => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const estimatedHeight = Math.min(options.length * 46 + 18, 280);
+    const estimatedHeight = Math.min(displayOptions.length * 46 + (searchable ? 56 : 18), 300);
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUpward = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
 
@@ -91,10 +109,20 @@ export function Select({
   useLayoutEffect(() => {
     if (!open) return;
     updatePosition();
-    const idx = options.findIndex((opt) => opt.value === currentValue);
+    const idx = displayOptions.findIndex((opt) => opt.value === currentValue);
     setHighlightedIndex(idx >= 0 ? idx : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, currentValue, options.length]);
+  }, [open, currentValue, displayOptions.length]);
+
+  useEffect(() => {
+    if (open && searchable) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 50);
+    } else if (!open) {
+      setSearchQuery("");
+    }
+  }, [open, searchable]);
 
   useEffect(() => {
     if (!open) return;
@@ -220,41 +248,82 @@ export function Select({
               width: menuPos.width,
               transform: menuPos.openUpward ? "translateY(-100%)" : undefined,
             }}
-            className="z-[100] max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-lg shadow-slate-900/10 hrd-scrollbar"
+            className="z-[100] max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white shadow-lg shadow-slate-900/10 hrd-scrollbar"
           >
-            {options.map((opt, index) => {
-              const isSelected = opt.value === currentValue;
-              const isHighlighted = index === highlightedIndex;
+            {searchable && (
+              <div className="sticky top-0 z-10 bg-white p-2 border-b border-[#E2E8F0]">
+                <div className="relative flex items-center">
+                  <Search className="absolute left-2.5 h-3.5 w-3.5 text-[#94A3B8] pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={searchPlaceholder}
+                    className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-1.5 pl-8 pr-7 text-xs text-[#1E293B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      e.stopPropagation();
+                      if (e.key === "Escape") setOpen(false);
+                    }}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSearchQuery("");
+                        searchInputRef.current?.focus();
+                      }}
+                      className="absolute right-2 text-[#94A3B8] hover:text-[#475569]"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            <div className="p-1.5">
+              {displayOptions.length === 0 ? (
+                <div className="py-5 text-center text-xs text-[#94A3B8]">
+                  ไม่พบรายการที่ตรงกับการค้นหา
+                </div>
+              ) : (
+                displayOptions.map((opt, index) => {
+                  const isSelected = opt.value === currentValue;
+                  const isHighlighted = index === highlightedIndex;
 
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  disabled={opt.disabled}
-                  onMouseEnter={() => setHighlightedIndex(index)}
-                  onClick={() => selectOption(opt)}
-                  className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 text-left text-[15px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
-                    isSelected
-                      ? "bg-[#DBEAFE]/75 font-medium text-[#2563EB]"
-                      : isHighlighted
-                        ? "bg-[#F8FAFC] text-[#1E293B]"
-                        : "text-[#334155]"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate">{opt.label}</p>
-                    {opt.description && (
-                      <p className="truncate text-xs font-normal text-[#64748B]">
-                        {opt.description}
-                      </p>
-                    )}
-                  </div>
-                  {isSelected && <Check className="h-4 w-4 shrink-0 text-[#2563EB]" />}
-                </button>
-              );
-            })}
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      disabled={opt.disabled}
+                      onMouseEnter={() => setHighlightedIndex(index)}
+                      onClick={() => selectOption(opt)}
+                      className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
+                        isSelected
+                          ? "bg-[#DBEAFE]/75 font-medium text-[#2563EB]"
+                          : isHighlighted
+                            ? "bg-[#F8FAFC] text-[#1E293B]"
+                            : "text-[#334155]"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate">{opt.label}</p>
+                        {opt.description && (
+                          <p className="truncate text-xs font-normal text-[#64748B]">
+                            {opt.description}
+                          </p>
+                        )}
+                      </div>
+                      {isSelected && <Check className="h-4 w-4 shrink-0 text-[#2563EB]" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>,
           document.body
         )}

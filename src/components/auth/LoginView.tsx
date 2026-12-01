@@ -317,7 +317,7 @@ export function LoginView() {
               rightIcon={<ArrowRight className="h-4.5 w-4.5" />}
               className="mt-2 w-full"
             >
-              เข้าสู่ระบบ HRD
+              เข้าสู่ระบบ
             </Button>
           </form>
 

@@ -81,14 +81,28 @@ interface DemoStoreValue extends PersistedDemoState {
   markAllNotificationsRead: (role: RoleKey) => void;
 
   // ESS actions (auto-sync to MSS & Notifications)
-  updateEssGoal: (goalId: string, progress: number, selfScore: number) => void;
+  updateEssGoal: (
+    goalId: string,
+    progress: number,
+    selfScore: number,
+    actualResult?: string,
+    evidenceLink?: string,
+    challengesNote?: string
+  ) => void;
   completeEssIdp: (activityId: string) => void;
   enrollEssTraining: (trainingId: string) => void;
   cancelEssTraining: (trainingId: string) => void;
   submitAssignedForm: (formId: string, note: string) => void;
 
   // MSS actions (auto-sync to ESS, Talent Pool & Notifications)
-  rateTeamMember: (memberId: string, managerScore: number) => void;
+  rateTeamMember: (
+    memberId: string,
+    managerScore: number,
+    feedback?: string,
+    strengths?: string,
+    developmentAreas?: string,
+    oneOnOneCompleted?: boolean
+  ) => void;
   boostTeamCompetency: (memberId: string) => void;
   approveTeamIdp: (memberId: string) => void;
   decideTrainingApproval: (
@@ -206,7 +220,14 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
 
   // ESS -> MSS: Update Goal & Self-Score
   const updateEssGoal = useCallback(
-    (goalId: string, progress: number, selfScore: number) => {
+    (
+      goalId: string,
+      progress: number,
+      selfScore: number,
+      actualResult?: string,
+      evidenceLink?: string,
+      challengesNote?: string
+    ) => {
       setState((prev) => {
         const nextGoals = prev.essGoals.map((g) =>
           g.id === goalId
@@ -214,6 +235,9 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
                 ...g,
                 progress,
                 selfScore,
+                actualResult: actualResult ?? g.actualResult,
+                evidenceLink: evidenceLink ?? g.evidenceLink,
+                challengesNote: challengesNote ?? g.challengesNote,
                 status:
                   progress >= 100
                     ? ("completed" as const)
@@ -423,29 +447,61 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // MSS -> ESS: Rate Team Member
-  const rateTeamMember = useCallback((memberId: string, managerScore: number) => {
-    setState((prev) => {
-      const member = prev.mssTeam.find((m) => m.id === memberId);
-      const nextTeam = prev.mssTeam.map((m) =>
-        m.id === memberId ? { ...m, managerScore } : m
-      );
-      const noti: NotificationItem = {
-        id: `NOTI-${Date.now()}`,
-        title: "หัวหน้างานบันทึกผลประเมินผลงานของคุณแล้ว",
-        message: `${MSS_MANAGER_PROFILE.name} ให้คะแนนประเมิน ${member?.name ?? ""} เท่ากับ ${managerScore.toFixed(1)} / 5.0`,
-        timestamp: formatNowTime(),
-        category: "performance",
-        read: false,
-        href: "/ess?tab=performance",
-        targetRoles: ["employee", "admin"],
-      };
-      return {
-        ...prev,
-        mssTeam: nextTeam,
-        notifications: [noti, ...prev.notifications],
-      };
-    });
-  }, []);
+  const rateTeamMember = useCallback(
+    (
+      memberId: string,
+      managerScore: number,
+      feedback?: string,
+      strengths?: string,
+      developmentAreas?: string,
+      oneOnOneCompleted?: boolean
+    ) => {
+      setState((prev) => {
+        const member = prev.mssTeam.find((m) => m.id === memberId);
+        const nextTeam = prev.mssTeam.map((m) =>
+          m.id === memberId
+            ? {
+                ...m,
+                managerScore,
+                managerFeedback: feedback ?? m.managerFeedback,
+                strengths: strengths ?? m.strengths,
+                developmentAreas: developmentAreas ?? m.developmentAreas,
+                oneOnOneCompleted:
+                  oneOnOneCompleted !== undefined
+                    ? oneOnOneCompleted
+                    : (m.oneOnOneCompleted ?? true),
+                oneOnOneDate: formatNowTime(),
+              }
+            : m
+        );
+        let nextGoals = prev.essGoals;
+        if (member?.employeeCode === ESS_EMPLOYEE_PROFILE.employeeCode) {
+          nextGoals = prev.essGoals.map((g) => ({
+            ...g,
+            managerScore,
+            managerFeedback: feedback ?? g.managerFeedback,
+          }));
+        }
+        const noti: NotificationItem = {
+          id: `NOTI-${Date.now()}`,
+          title: "หัวหน้างานบันทึกผลประเมินและประชุม 1-on-1 เรียบร้อยแล้ว",
+          message: `${MSS_MANAGER_PROFILE.name} ประเมินผลงาน ${member?.name ?? ""} (${managerScore.toFixed(1)}/5.0) — ${feedback ? `"${feedback}"` : "ยืนยันผลงานครบถ้วน"}`,
+          timestamp: formatNowTime(),
+          category: "performance",
+          read: false,
+          href: "/ess?tab=performance",
+          targetRoles: ["employee", "admin"],
+        };
+        return {
+          ...prev,
+          mssTeam: nextTeam,
+          essGoals: nextGoals,
+          notifications: [noti, ...prev.notifications],
+        };
+      });
+    },
+    []
+  );
 
   // MSS: Boost Team Competency
   const boostTeamCompetency = useCallback((memberId: string) => {

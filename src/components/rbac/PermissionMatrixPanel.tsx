@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Lock, Save } from "lucide-react";
 import {
   Badge,
@@ -41,6 +41,12 @@ export function PermissionMatrixPanel({
     activeRole ? activeRole.permissions : {}
   );
   const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (activeRole && !dirty) {
+      setDraftPerms(activeRole.permissions);
+    }
+  }, [activeRole, dirty]);
 
   const handleSwitchRole = (nextId: string) => {
     setSelectedRoleId(nextId);

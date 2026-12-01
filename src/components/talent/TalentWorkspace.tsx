@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePersistentState } from "@/utils/usePersistentState";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -115,17 +116,20 @@ export function TalentWorkspace() {
   const activeTab: TalentTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "pool";
 
   const { talentPool: pool, setTalentPool: setPool } = useDemoStore();
-  const [potentials, setPotentials] = useState<PotentialAssessmentItem[]>(
+  const [potentials, setPotentials] = usePersistentState<PotentialAssessmentItem[]>(
+    "hrd_tal_potentials_v1",
     INITIAL_POTENTIAL_ASSESSMENTS
   );
-  const [reviews, setReviews] = useState<TalentReviewItem[]>(INITIAL_TALENT_REVIEWS);
+  const [reviews, setReviews] = usePersistentState<TalentReviewItem[]>("hrd_tal_reviews_v1", INITIAL_TALENT_REVIEWS);
 
-  const [keyPositions, setKeyPositions] = useState<KeyPositionItem[]>(INITIAL_KEY_POSITIONS);
-  const [successors, setSuccessors] = useState<SuccessorItem[]>(INITIAL_SUCCESSORS);
-  const [readinessList, setReadinessList] = useState<ReadinessAssessmentItem[]>(
+  const [keyPositions, setKeyPositions] = usePersistentState<KeyPositionItem[]>("hrd_tal_keypos_v1", INITIAL_KEY_POSITIONS);
+  const [successors, setSuccessors] = usePersistentState<SuccessorItem[]>("hrd_tal_succ_v1", INITIAL_SUCCESSORS);
+  const [readinessList, setReadinessList] = usePersistentState<ReadinessAssessmentItem[]>(
+    "hrd_tal_ready_v1",
     INITIAL_READINESS_ASSESSMENTS
   );
-  const [successionPlans, setSuccessionPlans] = useState<SuccessionPlanItem[]>(
+  const [successionPlans, setSuccessionPlans] = usePersistentState<SuccessionPlanItem[]>(
+    "hrd_tal_plans_v1",
     INITIAL_SUCCESSION_PLANS
   );
 
@@ -512,7 +516,22 @@ export function TalentWorkspace() {
         {activeTab === "potential" && (
           <PotentialAssessmentPanel
             items={potentials}
-            onChange={setPotentials}
+            onChange={(nextPotentials) => {
+              setPotentials(nextPotentials);
+              setPool(
+                pool.map((t) => {
+                  const matched = nextPotentials.find(
+                    (p) => p.employeeCode === t.employeeCode && p.status === "assessed"
+                  );
+                  if (!matched) return t;
+                  const avg =
+                    (matched.learningAgility + matched.leadershipDrive + matched.strategicThinking) /
+                    3;
+                  const nextPotScore: 1 | 2 | 3 = avg >= 4.2 ? 3 : avg >= 3.5 ? 2 : 1;
+                  return { ...t, potential: nextPotScore };
+                })
+              );
+            }}
             onNotify={notify}
           />
         )}
@@ -520,24 +539,63 @@ export function TalentWorkspace() {
           <NineBoxGridPanel items={pool} onChange={setPool} onNotify={notify} />
         )}
         {activeTab === "review" && (
-          <TalentReviewPanel items={reviews} onChange={setReviews} onNotify={notify} />
+          <TalentReviewPanel
+            items={reviews}
+            pool={pool}
+            onChange={setReviews}
+            onNotify={notify}
+          />
         )}
         {activeTab === "key-positions" && (
-          <KeyPositionsPanel items={keyPositions} onChange={setKeyPositions} onNotify={notify} />
+          <KeyPositionsPanel
+            items={keyPositions}
+            successors={successors}
+            onChange={setKeyPositions}
+            onNotify={notify}
+          />
         )}
         {activeTab === "successors" && (
-          <SuccessorsPanel items={successors} onChange={setSuccessors} onNotify={notify} />
+          <SuccessorsPanel
+            items={successors}
+            keyPositions={keyPositions}
+            onChange={setSuccessors}
+            onNotify={notify}
+          />
         )}
         {activeTab === "readiness" && (
           <ReadinessAssessmentPanel
             items={readinessList}
-            onChange={setReadinessList}
+            successors={successors}
+            onChange={(nextReadiness) => {
+              setReadinessList(nextReadiness);
+              setSuccessors(
+                successors.map((s) => {
+                  const matched = nextReadiness.find(
+                    (r) =>
+                      r.candidateName === s.candidateName &&
+                      r.targetKeyPosition === s.targetKeyPosition
+                  );
+                  if (!matched) return s;
+                  const avg = Math.round(
+                    (matched.leadershipScore + matched.experienceScore + matched.skillMatchScore) /
+                      3
+                  );
+                  return {
+                    ...s,
+                    readiness: matched.readiness,
+                    readinessScore: avg,
+                  };
+                })
+              );
+            }}
             onNotify={notify}
           />
         )}
         {activeTab === "succession-plan" && (
           <SuccessionPlanPanel
             items={successionPlans}
+            keyPositions={keyPositions}
+            successors={successors}
             onChange={setSuccessionPlans}
             onNotify={notify}
           />

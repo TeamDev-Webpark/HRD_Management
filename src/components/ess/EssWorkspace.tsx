@@ -221,6 +221,9 @@ export function EssWorkspace() {
         {activeTab === "overview" && (
           <EssOverviewPanel
             assignedForms={assignedForms}
+            goals={goals}
+            idpItems={idpItems}
+            trainings={trainings}
             onSubmitForm={(formId, note) => {
               submitAssignedForm(formId, note);
               notify("ส่งแบบฟอร์มเรียบร้อยแล้ว (แจ้งเตือนไปยัง HRD / หัวหน้างานอัตโนมัติ)");
@@ -230,9 +233,9 @@ export function EssWorkspace() {
         {activeTab === "performance" && (
           <EssPerformancePanel
             goals={goals}
-            onUpdateGoal={(goalId, progress, selfScore) => {
-              updateEssGoal(goalId, progress, selfScore);
-              notify("อัปเดตผล KPI และคะแนนประเมินตนเองแล้ว (ซิงค์ไปยังหน้าหัวหน้างานอัตโนมัติ)");
+            onUpdateGoal={(goalId, progress, selfScore, actualResult, evidenceLink, challengesNote) => {
+              updateEssGoal(goalId, progress, selfScore, actualResult, evidenceLink, challengesNote);
+              notify("บันทึกผลงานและส่งการประเมินตนเองแล้ว (ซิงค์ข้อมูลไปยังหัวหน้างานอัตโนมัติ)");
             }}
           />
         )}

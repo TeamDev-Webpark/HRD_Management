@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Eye, FolderOpen, Send, Star } from "lucide-react";
+import { CheckCircle2, Eye, FolderOpen, Plus, Send, Star } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
+  Input,
   Modal,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -17,37 +19,113 @@ import {
   TableRow,
   Tooltip,
 } from "@/components/ui";
-import type { Feedback360Item } from "@/data/mock/pmsReview";
+import type { Feedback360Item, Feedback360Status } from "@/data/mock/pmsReview";
+import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 
 interface Feedback360PanelProps {
   items: Feedback360Item[];
+  onChange: (items: Feedback360Item[]) => void;
   onNotify: (message: string) => void;
 }
 
-export function Feedback360Panel({ items, onNotify }: Feedback360PanelProps) {
+export function Feedback360Panel({ items, onChange, onNotify }: Feedback360PanelProps) {
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | Feedback360Status>("all");
   const [viewing, setViewing] = useState<Feedback360Item | null>(null);
+  const [remindedIds, setRemindedIds] = useState<string[]>([]);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [selectedEmpCode, setSelectedEmpCode] = useState(HRM_EMPLOYEES_REF[0]?.employeeCode ?? "");
+  const [invitedCount, setInvitedCount] = useState("8");
+  const [focusNote, setFocusNote] = useState("");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (i) =>
+    return items.filter((i) => {
+      const matchSt = statusFilter === "all" || i.status === statusFilter;
+      const matchQuery =
+        !q ||
         i.code.toLowerCase().includes(q) ||
         i.employeeName.toLowerCase().includes(q) ||
-        i.department.toLowerCase().includes(q)
-    );
-  }, [items, search]);
+        i.department.toLowerCase().includes(q);
+      return matchSt && matchQuery;
+    });
+  }, [items, search, statusFilter]);
+
+  const handleCreate = () => {
+    const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === selectedEmpCode) || HRM_EMPLOYEES_REF[0];
+    if (!emp) return;
+    const inv = Math.min(20, Math.max(3, Number(invitedCount) || 6));
+    const created: Feedback360Item = {
+      id: `F360-${Date.now()}`,
+      code: `360-69-${String(items.length + 1).padStart(2, "0")}`,
+      employeeCode: emp.employeeCode,
+      employeeName: emp.name,
+      department: emp.department,
+      position: emp.position,
+      invitedCount: inv,
+      respondedCount: 0,
+      avgScore: 0,
+      leadershipScore: 0,
+      collaborationScore: 0,
+      communicationScore: 0,
+      topHighlight:
+        focusNote.trim() ||
+        "เปิดรอบประเมิน 360° ใหม่ กำลังรอคำตอบจากผู้บังคับบัญชา เพื่อนร่วมงาน และผู้ใต้บังคับบัญชา",
+      status: "collecting",
+    };
+    onChange([created, ...items]);
+    setCreateOpen(false);
+    setFocusNote("");
+    onNotify(`เปิดรอบประเมิน 360° Feedback ให้ "${emp.name}" (เชิญ ${inv} ท่าน) แล้ว`);
+  };
+
+  const handleRemind = (item: Feedback360Item) => {
+    if (!remindedIds.includes(item.id)) {
+      setRemindedIds([...remindedIds, item.id]);
+    }
+    onNotify(`ส่งแจ้งเตือนผู้ประเมิน 360° ของ "${item.employeeName}" แล้ว`);
+  };
+
+  const handleCompleteRound = (item: Feedback360Item) => {
+    const updated: Feedback360Item = {
+      ...item,
+      respondedCount: item.invitedCount,
+      avgScore: item.avgScore > 0 ? item.avgScore : 4.2,
+      leadershipScore: item.leadershipScore > 0 ? item.leadershipScore : 4.1,
+      collaborationScore: item.collaborationScore > 0 ? item.collaborationScore : 4.3,
+      communicationScore: item.communicationScore > 0 ? item.communicationScore : 4.2,
+      status: "completed",
+    };
+    onChange(items.map((i) => (i.id === item.id ? updated : i)));
+    setViewing(updated);
+    onNotify(`ปิดรอบและสรุปผล 360° ของ "${item.employeeName}" เรียบร้อยแล้ว`);
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="ค้นหาชื่อผู้รับการประเมิน 360° หรือแผนก..."
-          containerClassName="w-full sm:w-72"
-        />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="ค้นหาชื่อผู้รับการประเมิน 360° หรือแผนก..."
+            containerClassName="w-full sm:w-72"
+          />
+          <Select
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v as "all" | Feedback360Status)}
+            options={[
+              { value: "all", label: "สถานะ: ทั้งหมด" },
+              { value: "collecting", label: "กำลังเก็บผล" },
+              { value: "completed", label: "ครบถ้วนแล้ว" },
+            ]}
+            className="w-44"
+          />
+        </div>
+        <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
+          เปิดรอบประเมิน 360°
+        </Button>
       </div>
 
       {filtered.length === 0 ? (
@@ -136,15 +214,27 @@ export function Feedback360Panel({ items, onNotify }: Feedback360PanelProps) {
                           </Button>
                         </Tooltip>
                         {item.status === "collecting" ? (
-                          <Tooltip content="ส่งอีเมลเตือนผู้ประเมินที่ยังไม่ตอบกลับ">
+                          <Tooltip
+                            content={
+                              remindedIds.includes(item.id)
+                                ? "ส่งแจ้งเตือนแล้ว"
+                                : "ส่งอีเมลเตือนผู้ประเมินที่ยังไม่ตอบกลับ"
+                            }
+                          >
                             <button
                               type="button"
-                              onClick={() =>
-                                onNotify(`ส่งแจ้งเตือนผู้ประเมิน 360° ของ "${item.employeeName}" แล้ว`)
-                              }
-                              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                              onClick={() => handleRemind(item)}
+                              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                                remindedIds.includes(item.id)
+                                  ? "bg-[#ECFAF5] text-[#1CA388]"
+                                  : "text-[#64748B] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                              }`}
                             >
-                              <Send className="h-3.5 w-3.5" />
+                              {remindedIds.includes(item.id) ? (
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                              ) : (
+                                <Send className="h-3.5 w-3.5" />
+                              )}
                             </button>
                           </Tooltip>
                         ) : (
@@ -166,9 +256,20 @@ export function Feedback360Panel({ items, onNotify }: Feedback360PanelProps) {
         title={`รายงานผล 360° Feedback — ${viewing?.employeeName ?? ""}`}
         description={viewing ? `${viewing.position} • ตอบกลับแล้ว ${viewing.respondedCount}/${viewing.invitedCount} ท่าน (ไม่เปิดเผยชื่อผู้ตอบ)` : undefined}
         footer={
-          <Button variant="outline" onClick={() => setViewing(null)}>
-            ปิดหน้าต่าง
-          </Button>
+          <div className="flex items-center justify-end gap-2">
+            {viewing?.status === "collecting" && (
+              <Button
+                variant="primary"
+                leftIcon={<CheckCircle2 className="h-4 w-4" />}
+                onClick={() => handleCompleteRound(viewing)}
+              >
+                ปิดรอบและสรุปผล
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setViewing(null)}>
+              ปิดหน้าต่าง
+            </Button>
+          </div>
         }
       >
         {viewing && (
@@ -199,6 +300,50 @@ export function Feedback360Panel({ items, onNotify }: Feedback360PanelProps) {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="เปิดรอบประเมิน 360° Feedback ใหม่"
+        description="เลือกพนักงานจากฐานข้อมูล HRM และกำหนดจำนวนผู้ร่วมประเมิน"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+              ยกเลิก
+            </Button>
+            <Button onClick={handleCreate}>เปิดรอบประเมิน 360°</Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Select
+            label="ผู้รับการประเมิน (อ้างอิง HRM)"
+            required
+            searchable
+            value={selectedEmpCode}
+            onChange={setSelectedEmpCode}
+            options={HRM_EMPLOYEES_REF.map((e) => ({
+              value: e.employeeCode,
+              label: `${e.name} (${e.department})`,
+            }))}
+          />
+          <Input
+            label="จำนวนผู้ร่วมประเมินที่เชิญ (คน)"
+            required
+            type="number"
+            min={3}
+            max={20}
+            value={invitedCount}
+            onChange={(e) => setInvitedCount(e.target.value)}
+          />
+          <Input
+            label="ประเด็นที่ต้องการรับฟังความคิดเห็นเพิ่มเติม"
+            placeholder="เช่น การประสานงานข้ามสายงาน, ภาวะผู้นำทีม"
+            value={focusNote}
+            onChange={(e) => setFocusNote(e.target.value)}
+          />
+        </div>
       </Modal>
     </div>
   );
