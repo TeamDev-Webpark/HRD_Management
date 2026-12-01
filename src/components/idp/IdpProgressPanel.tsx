@@ -246,7 +246,7 @@ export function IdpProgressPanel({
               setSearch(v);
               setPage(1);
             }}
-            placeholder="ค้นหาพนักงาน, รหัส IDP, กิจกรรม หรือหลักฐาน..."
+            placeholder="ค้นหาพนักงาน, รหัส IDP หรือกิจกรรม..."
             className="w-full sm:w-80"
           />
           <Select
@@ -285,15 +285,15 @@ export function IdpProgressPanel({
         />
       ) : (
         <TableContainer>
-          <Table>
+          <Table className="md:table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[20%]">พนักงาน / กิจกรรม</TableHead>
-                <TableHead className="w-[27%]">หลักฐานความคืบหน้าล่าสุด</TableHead>
-                <TableHead className="w-[21%]">ความเห็นและแผนถัดไป</TableHead>
-                <TableHead className="w-[12%]">ความคืบหน้า</TableHead>
-                <TableHead className="w-[10%] text-center">สถานะ</TableHead>
-                <TableHead className="w-[10%] text-center">จัดการ</TableHead>
+                <TableHead className="w-[19%] px-3">พนักงาน / กิจกรรม</TableHead>
+                <TableHead className="w-[24%] px-3">หลักฐานความคืบหน้าล่าสุด</TableHead>
+                <TableHead className="w-[21%] px-3">ความเห็นและแผนถัดไป</TableHead>
+                <TableHead className="w-[12%] px-3">ความคืบหน้า</TableHead>
+                <TableHead className="w-[11%] px-3 text-center">สถานะ</TableHead>
+                <TableHead className="w-[13%] px-3 text-center">จัดการ</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -378,12 +378,13 @@ export function IdpProgressPanel({
                       </Badge>
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className="px-2.5">
                       <div className="flex items-center justify-center gap-1">
                         <Tooltip content="ดูประวัติการ Check-in ย้อนหลัง (Timeline)">
                           <Button
                             size="sm"
                             variant="ghost"
+                            aria-label="ดูประวัติการ Check-in ย้อนหลัง"
                             onClick={() => setDetailTarget(item)}
                             className="h-8 w-8 p-0"
                           >
@@ -396,7 +397,7 @@ export function IdpProgressPanel({
                             variant="outline"
                             leftIcon={<MessageSquarePlus className="h-3.5 w-3.5" />}
                             onClick={() => openCheckin(item)}
-                            className="h-8 px-2.5 text-xs"
+                            className="h-8 px-2 text-xs"
                           >
                             อัปเดต
                           </Button>

@@ -128,7 +128,7 @@ export function TrainingHistoryReportPanel({
                 <TableHead className="w-[21%]">ชั่วโมงอบรมสะสม vs เป้าหมาย</TableHead>
                 <TableHead className="w-[26%]">หลักสูตรล่าสุดที่เข้าอบรม</TableHead>
                 <TableHead className="w-[14%] text-center">สถานะ</TableHead>
-                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
+                <TableHead className="w-[8%] whitespace-nowrap text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

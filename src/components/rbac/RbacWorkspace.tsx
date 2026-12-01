@@ -191,6 +191,33 @@ export function RbacWorkspace() {
 
   const handleDeleteRole = (role: RoleDefinition) => {
     if (role.isSystem) return;
+    const assignedUsers = users.filter((u) => u.roleId === role.id);
+    const fallbackRole = roles.find((r) => r.code === "ROLE-EMP") ?? roles.find((r) => r.id !== role.id);
+    if (assignedUsers.length > 0 && fallbackRole) {
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.roleId === role.id
+            ? { ...u, roleId: fallbackRole.id, assignedDate: formatCurrentThaiDate() }
+            : u
+        )
+      );
+      setRoles((prev) =>
+        prev
+          .filter((r) => r.id !== role.id)
+          .map((r) =>
+            r.id === fallbackRole.id
+              ? { ...r, usersCount: r.usersCount + assignedUsers.length }
+              : r
+          )
+      );
+      appendAudit(
+        "ROLE_UPDATED",
+        `${role.name} (${role.code})`,
+        `ลบบทบาท Custom และโอนย้ายผู้ใช้ ${assignedUsers.length} รายไปยัง ${fallbackRole.name}`
+      );
+      notify(`ลบบทบาท "${role.name}" และโอนย้ายผู้ใช้ ${assignedUsers.length} รายไปยัง "${fallbackRole.name}" แล้ว`);
+      return;
+    }
     setRoles((prev) => prev.filter((r) => r.id !== role.id));
     appendAudit("ROLE_UPDATED", `${role.name} (${role.code})`, "ลบบทบาท Custom ออกจากระบบ");
     notify(`ลบบทบาท "${role.name}" เรียบร้อยแล้ว`);
@@ -331,7 +358,7 @@ export function RbacWorkspace() {
       {
         label: "ผู้ใช้งานที่ผูกบทบาท",
         value: `${totalMappedUsers} บัญชี`,
-        sub: "เชื่อมต่อโครงสร้างองค์กรจาก HRM",
+        sub: `จัดการรายบุคคล ${users.length} ราย (จาก HRM)`,
         icon: <Users className="h-5 w-5" />,
         color: "bg-[#DCFCE7] text-[#16A34A]",
       },

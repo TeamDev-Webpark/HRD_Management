@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatCurrentThaiDate } from "@/utils/thaiDate";
+import { useLayout } from "@/context/LayoutContext";
 import {
   AlertCircle,
   AlertTriangle,
@@ -927,6 +928,8 @@ export function UnifiedLmsContentPanel({
   onEnterElearningCourse,
   onNotify,
 }: UnifiedLmsContentPanelProps) {
+  const { role } = useLayout();
+  const isEmployee = role === "employee";
   const [items, setItems] = useState<UnifiedContentItem[]>(INITIAL_UNIFIED_CONTENT);
   const [selectedType, setSelectedType] = useState<UnifiedContentType>("all");
   const [selectedCourse, setSelectedCourse] = useState<string>("all");
@@ -1242,14 +1245,16 @@ export function UnifiedLmsContentPanel({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end lg:self-auto">
-            <Button
-              leftIcon={<Plus className="h-4 w-4" />}
-              onClick={openCreate}
-            >
-              เพิ่มสื่อหรือบทเรียนใหม่
-            </Button>
-          </div>
+          {!isEmployee && (
+            <div className="flex items-center gap-2 self-end lg:self-auto">
+              <Button
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={openCreate}
+              >
+                เพิ่มสื่อหรือบทเรียนใหม่
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Content Type Filter Pills */}
@@ -1555,24 +1560,28 @@ export function UnifiedLmsContentPanel({
                           <Download className="h-3.5 w-3.5" />
                         </button>
                       </Tooltip>
-                      <Tooltip content="แก้ไขบทเรียน คั่นเวลา & ข้อสอบ">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(item)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#2563EB] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-all cursor-pointer shadow-2xs"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                      </Tooltip>
-                      <Tooltip content="ลบรายการ">
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(item)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer shadow-2xs"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </Tooltip>
+                      {!isEmployee && (
+                        <>
+                          <Tooltip content="แก้ไขบทเรียน คั่นเวลา & ข้อสอบ">
+                            <button
+                              type="button"
+                              onClick={() => openEdit(item)}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#2563EB] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-all cursor-pointer shadow-2xs"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          </Tooltip>
+                          <Tooltip content="ลบรายการ">
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(item)}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer shadow-2xs"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </Tooltip>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1648,7 +1657,7 @@ export function UnifiedLmsContentPanel({
                       <button
                         type="button"
                         onClick={() => handleToggleActive(item.id)}
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-bold transition-all cursor-pointer ${
                           item.active
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : "bg-red-50 text-red-600 border border-red-200"
@@ -1684,24 +1693,28 @@ export function UnifiedLmsContentPanel({
                             <Download className="h-3.5 w-3.5" />
                           </button>
                         </Tooltip>
-                        <Tooltip content="แก้ไขบทเรียน คั่นเวลา & ข้อสอบ">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-all cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        </Tooltip>
-                        <Tooltip content="ลบ">
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </Tooltip>
+                        {!isEmployee && (
+                          <>
+                            <Tooltip content="แก้ไขบทเรียน คั่นเวลา & ข้อสอบ">
+                              <button
+                                type="button"
+                                onClick={() => openEdit(item)}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#2563EB] hover:bg-[#EFF6FF] transition-all cursor-pointer"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                            </Tooltip>
+                            <Tooltip content="ลบ">
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(item)}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </Tooltip>
+                          </>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

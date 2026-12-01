@@ -128,7 +128,7 @@ export function TrainingSummaryReportPanel({
                 <TableHead className="w-[18%]">ผู้เรียนจบ / ลงทะเบียน</TableHead>
                 <TableHead className="w-[12%] text-center">อัตราผ่าน</TableHead>
                 <TableHead className="w-[12%] text-center">ความพึงพอใจ</TableHead>
-                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
+                <TableHead className="w-[8%] whitespace-nowrap text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

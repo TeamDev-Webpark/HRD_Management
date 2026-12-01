@@ -202,21 +202,20 @@ export function EssLmsPanel({ courses }: { courses: EssLmsCourseItem[] }) {
               <TableCell>
                 <div className="flex items-center justify-center">
                   <Tooltip content="เปิดเข้าสู่ห้องเรียนวิดีโอ LMS เพื่อเรียนต่อหรือทบทวนบทเรียน">
-                    <Link href="/lms?tab=courses">
-                      <Button
-                        size="sm"
-                        variant={c.progress === 100 ? "outline" : "primary"}
-                        leftIcon={
-                          c.progress === 100 ? (
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          ) : (
-                            <PlayCircle className="h-3.5 w-3.5" />
-                          )
-                        }
-                        className="w-[104px] justify-center"
-                      >
-                        {c.progress === 100 ? "ทบทวน" : "เรียนต่อ"}
-                      </Button>
+                    <Link
+                      href="/lms?tab=courses"
+                      className={`inline-flex h-9 w-[104px] items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition-colors ${
+                        c.progress === 100
+                          ? "border border-[#E2E8F0] bg-white text-[#1E293B] hover:bg-[#F8FAFC]"
+                          : "bg-[#2563EB] text-white shadow-2xs hover:bg-[#1D4ED8]"
+                      }`}
+                    >
+                      {c.progress === 100 ? (
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      ) : (
+                        <PlayCircle className="h-3.5 w-3.5" />
+                      )}
+                      {c.progress === 100 ? "ทบทวน" : "เรียนต่อ"}
                     </Link>
                   </Tooltip>
                 </div>

@@ -141,7 +141,7 @@ export function PerformanceReportPanel({ rows, onNotify }: PerformanceReportPane
                 <TableHead className="w-[11%] text-center">เกรด B</TableHead>
                 <TableHead className="w-[11%] text-center">เกรด C</TableHead>
                 <TableHead className="w-[10%] text-center">เข้า PIP</TableHead>
-                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
+                <TableHead className="w-[8%] whitespace-nowrap text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

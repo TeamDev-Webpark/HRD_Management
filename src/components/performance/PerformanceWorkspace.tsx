@@ -593,7 +593,52 @@ export function PerformanceWorkspace() {
             <ProgressCheckinPanel items={checkins} onChange={setCheckins} onNotify={showToast} />
           )}
           {activeTab === "reviews" && (
-            <SelfManagerReviewPanel items={reviews} onChange={setReviews} onNotify={showToast} />
+            <SelfManagerReviewPanel
+              items={reviews}
+              onChange={(nextReviews) => {
+                setReviews(nextReviews);
+                setCalibrations((prevCal) => {
+                  let updated = [...prevCal];
+                  nextReviews.forEach((rev) => {
+                    if (rev.status !== "submitted" || rev.managerScore == null) return;
+                    const score = rev.managerScore;
+                    const grade: "A" | "B+" | "B" | "C" | "PIP" =
+                      score >= 4.5 ? "A" : score >= 3.75 ? "B+" : score >= 3.0 ? "B" : score >= 2.0 ? "C" : "PIP";
+                    const idx = updated.findIndex((c) => c.employeeCode === rev.employeeCode);
+                    if (idx >= 0) {
+                      if (!updated[idx].locked) {
+                        updated[idx] = {
+                          ...updated[idx],
+                          rawTotal: score,
+                          suggestedGrade: grade,
+                          finalGrade: grade,
+                        };
+                      }
+                    } else {
+                      updated = [
+                        {
+                          id: `CAL-${Date.now()}-${rev.employeeCode}`,
+                          employeeCode: rev.employeeCode,
+                          employeeName: rev.employeeName,
+                          department: rev.department,
+                          position: rev.position,
+                          kpiScore: score,
+                          compScore: score,
+                          rawTotal: score,
+                          suggestedGrade: grade,
+                          finalGrade: grade,
+                          calibrationNote: "ส่งผลประเมินจากหัวหน้างานเข้าสู่ Calibration อัตโนมัติ",
+                          locked: false,
+                        },
+                        ...updated,
+                      ];
+                    }
+                  });
+                  return updated;
+                });
+              }}
+              onNotify={showToast}
+            />
           )}
           {activeTab === "feedback360" && (
             <Feedback360Panel

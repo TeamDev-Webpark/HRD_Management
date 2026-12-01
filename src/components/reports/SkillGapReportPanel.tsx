@@ -118,7 +118,7 @@ export function SkillGapReportPanel({ rows, onNotify }: SkillGapReportPanelProps
                 <TableHead className="w-[12%] text-center">Gap ทั้งหมด</TableHead>
                 <TableHead className="w-[12%] text-center">Gap เร่งด่วน</TableHead>
                 <TableHead className="w-[24%]">อัตราการปิดช่องว่างทักษะ</TableHead>
-                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
+                <TableHead className="w-[8%] whitespace-nowrap text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

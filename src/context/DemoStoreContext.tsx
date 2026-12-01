@@ -688,7 +688,15 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
 
   const resetDemoData = useCallback(() => {
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        if (key && key.startsWith("hrd_")) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+      window.dispatchEvent(new Event("hrd-reset"));
     } catch {
       // ignore
     }

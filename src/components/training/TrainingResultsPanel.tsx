@@ -123,7 +123,7 @@ export function TrainingResultsPanel({ items, onChange, onNotify }: TrainingResu
               setPage(1);
             }}
             placeholder="ค้นหาชื่อพนักงาน หลักสูตร หรือรหัส..."
-            containerClassName="w-full sm:w-64"
+            containerClassName="w-full sm:w-72"
           />
           <Select
             value={statusFilter}

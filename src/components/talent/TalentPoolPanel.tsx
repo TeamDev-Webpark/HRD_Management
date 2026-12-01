@@ -304,7 +304,7 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
               { value: "Emerging Talent", label: "Emerging Talent" },
               { value: "Core Performer", label: "Core Performer" },
             ]}
-            className="w-44"
+            className="w-full sm:w-52"
           />
           <Select
             aria-label="กรองตามความเสี่ยงลาออก"
@@ -319,7 +319,7 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
               { value: "medium", label: "ปานกลาง (Medium)" },
               { value: "low", label: "ความเสี่ยงต่ำ (Low)" },
             ]}
-            className="w-44"
+            className="w-full sm:w-52"
           />
           <Select
             aria-label="กรองตามสถานะใน Pool"

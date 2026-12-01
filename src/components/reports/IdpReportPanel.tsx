@@ -119,7 +119,7 @@ export function IdpReportPanel({ rows, onNotify }: IdpReportPanelProps) {
                 <TableHead className="w-[14%] text-center">สำเร็จแล้ว</TableHead>
                 <TableHead className="w-[18%]">ความคืบหน้าเฉลี่ย</TableHead>
                 <TableHead className="w-[12%] text-center">บรรลุเป้าหมาย</TableHead>
-                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
+                <TableHead className="w-[8%] whitespace-nowrap text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

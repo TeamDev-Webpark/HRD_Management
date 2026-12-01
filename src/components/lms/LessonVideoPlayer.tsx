@@ -369,7 +369,7 @@ export function LessonVideoPlayer({
           </div>
         ) : (
           /* Built-in Interactive Slide-Video Player */
-          <div className="relative flex min-h-[330px] w-full flex-col justify-between bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#172554] p-5 sm:aspect-video sm:p-6 select-none">
+          <div className="relative flex min-h-[340px] w-full flex-col justify-between bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#172554] p-5 sm:min-h-[400px] sm:p-6 select-none">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/20 px-2.5 py-0.5 font-semibold text-blue-200">

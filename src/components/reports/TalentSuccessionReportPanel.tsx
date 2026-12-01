@@ -135,7 +135,7 @@ export function TalentSuccessionReportPanel({
                 <TableHead className="w-[14%] text-center">พร้อมทันที</TableHead>
                 <TableHead className="w-[14%] text-center">เสี่ยงลาออกสูง</TableHead>
                 <TableHead className="w-[12%] text-center">สถานะภาพรวม</TableHead>
-                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
+                <TableHead className="w-[8%] whitespace-nowrap text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

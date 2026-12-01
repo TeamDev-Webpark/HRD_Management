@@ -34,5 +34,13 @@ export function usePersistentState<T>(
     }
   }, [storageKey, state, hydrated]);
 
+  useEffect(() => {
+    const handleReset = () => {
+      setState(initialValue);
+    };
+    window.addEventListener("hrd-reset", handleReset);
+    return () => window.removeEventListener("hrd-reset", handleReset);
+  }, [initialValue]);
+
   return [state, setState];
 }

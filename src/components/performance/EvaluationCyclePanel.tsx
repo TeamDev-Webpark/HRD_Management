@@ -281,7 +281,7 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
               setPage(1);
             }}
             placeholder="ค้นหารหัส หรือชื่อรอบการประเมิน..."
-            containerClassName="w-full sm:w-64"
+            containerClassName="w-full sm:w-72"
           />
           <Select
             value={statusFilter}

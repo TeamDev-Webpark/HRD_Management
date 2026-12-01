@@ -73,7 +73,7 @@ export const DASHBOARD_KPI_BY_DEPARTMENT: Record<string, DashboardKpiDataset> = 
   all: {
     totalEmployees: 482,
     employeeDelta: "+18 คน จากปีก่อน",
-    activeDepartments: 12,
+    activeDepartments: 7,
     trainingCompletionRate: 86.4,
     completionDelta: "+4.2% จากไตรมาสก่อน",
     completionTarget: 85,

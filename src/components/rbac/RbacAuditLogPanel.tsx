@@ -74,8 +74,8 @@ export function RbacAuditLogPanel({ logs }: RbacAuditLogPanelProps) {
           <SearchBar
             value={search}
             onChange={setSearch}
-            placeholder="ค้นหาผู้ดำเนินการ, เป้าหมาย หรือรายละเอียดการเปลี่ยนแปลง..."
-            className="w-full sm:w-72"
+            placeholder="ค้นหาผู้ดำเนินการ, เป้าหมาย หรือรายละเอียด..."
+            className="w-full sm:w-80"
           />
           <Select
             value={actionFilter}

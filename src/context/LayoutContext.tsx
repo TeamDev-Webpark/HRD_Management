@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { DEMO_USERS, INITIAL_NOTIFICATIONS } from "@/data/mock/layout";
 import type { DemoUser, NotificationItem, RoleKey } from "@/types/hrd";
+import { usePersistentState } from "@/utils/usePersistentState";
 
 interface LayoutContextValue {
   sidebarCollapsed: boolean;
@@ -23,7 +24,7 @@ const LayoutContext = createContext<LayoutContextValue | null>(null);
 export function LayoutProvider({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [role, setRole] = useState<RoleKey>("admin");
+  const [role, setRole] = usePersistentState<RoleKey>("session_active_role_v1", "admin");
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
 
   const value = useMemo<LayoutContextValue>(() => {

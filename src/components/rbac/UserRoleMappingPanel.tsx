@@ -51,6 +51,14 @@ export function UserRoleMappingPanel({
   const [removeTarget, setRemoveTarget] = useState<UserRoleMappingItem | null>(null);
 
   const activeRoles = useMemo(() => roles.filter((r) => r.active), [roles]);
+
+  const getRoleOptionsForUser = (userRoleId: string) => {
+    const base = activeRoles.map((r) => ({ value: r.id, label: r.name }));
+    if (activeRoles.some((r) => r.id === userRoleId)) return base;
+    const inactiveCurrent = roles.find((r) => r.id === userRoleId);
+    if (!inactiveCurrent) return base;
+    return [{ value: inactiveCurrent.id, label: `${inactiveCurrent.name} (ปิดใช้งาน)` }, ...base];
+  };
   const unmappedEmployees = useMemo(() => {
     const mappedCodes = new Set(users.map((u) => u.employeeCode));
     return HRM_EMPLOYEES_REF.filter((e) => !mappedCodes.has(e.employeeCode));
@@ -121,7 +129,7 @@ export function UserRoleMappingPanel({
           <SearchBar
             value={search}
             onChange={setSearch}
-            placeholder="ค้นหาชื่อพนักงาน, อีเมล, รหัส หรือแผนก..."
+            placeholder="ค้นหาชื่อ, อีเมล, รหัส หรือแผนก..."
             className="w-full sm:w-80"
           />
           <Select
@@ -185,7 +193,7 @@ export function UserRoleMappingPanel({
                       aria-label={`เปลี่ยนบทบาทของ ${user.employeeName}`}
                       value={user.roleId}
                       onChange={(nextRoleId) => onAssignRole(user, nextRoleId)}
-                      options={activeRoles.map((r) => ({ value: r.id, label: r.name }))}
+                      options={getRoleOptionsForUser(user.roleId)}
                     />
                   </div>
                   <button
@@ -254,7 +262,7 @@ export function UserRoleMappingPanel({
                       aria-label={`เปลี่ยนบทบาทของ ${user.employeeName}`}
                       value={user.roleId}
                       onChange={(nextRoleId) => onAssignRole(user, nextRoleId)}
-                      options={activeRoles.map((r) => ({ value: r.id, label: r.name }))}
+                      options={getRoleOptionsForUser(user.roleId)}
                     />
                   </TableCell>
                   <TableCell className="text-center">

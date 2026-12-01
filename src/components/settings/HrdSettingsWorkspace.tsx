@@ -174,7 +174,7 @@ export function HrdSettingsWorkspace() {
             const count = tabCounts[tab.key];
 
             return (
-              <Tooltip key={tab.key} title={tab.labelEn} content={tab.description}>
+              <Tooltip key={tab.key} className="shrink-0" title={tab.labelEn} content={tab.description}>
                 <button
                   type="button"
                   onClick={() => setActiveTab(tab.key)}

@@ -132,7 +132,7 @@ export function TrainingBudgetReportPanel({
                 </TableHead>
                 <TableHead className="w-[14%] text-right">คงเหลือ</TableHead>
                 <TableHead className="w-[16%]">อัตราการใช้งบ</TableHead>
-                <TableHead className="w-[8%] text-center">เจาะลึก</TableHead>
+                <TableHead className="w-[8%] whitespace-nowrap text-center">เจาะลึก</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
