@@ -95,7 +95,7 @@ export function TalentSuccessionReportPanel({
               { value: "strong", label: "แข็งแกร่ง (≥ 80%)" },
               { value: "need-support", label: "ต้องเสริมผู้สืบทอด (< 80%)" },
             ]}
-            className="w-56"
+            className="w-full sm:w-56"
           />
         </div>
         <Tooltip content="ดาวน์โหลดรายงาน Talent & Succession Coverage เป็นไฟล์ CSV">

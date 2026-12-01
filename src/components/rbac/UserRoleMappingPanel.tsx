@@ -132,7 +132,7 @@ export function UserRoleMappingPanel({
               { value: "all", label: "บทบาท: ทั้งหมด" },
               ...roles.map((r) => ({ value: r.id, label: r.name })),
             ]}
-            className="w-56"
+            className="w-full sm:w-56"
           />
         </div>
         <Button
@@ -151,8 +151,58 @@ export function UserRoleMappingPanel({
           description="ลองปรับคำค้นหาหรือเปลี่ยนตัวกรองบทบาท"
         />
       ) : (
-        <TableContainer>
-          <Table>
+        <>
+          <div className="space-y-3 md:hidden">
+            {filtered.map((user) => (
+              <div
+                key={user.id}
+                className="space-y-2.5 rounded-xl border border-[#EEF2F6] bg-white p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-md bg-[#F3F0FF] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#7C6CF6]">
+                    {user.employeeCode}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onToggleUserStatus(user)}
+                    className="cursor-pointer"
+                  >
+                    <Badge variant={user.status === "active" ? "success" : "danger"} dot>
+                      {user.status === "active" ? "ใช้งาน" : "ระงับ"}
+                    </Badge>
+                  </button>
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-[#1E293B]">{user.employeeName}</div>
+                  <div className="text-xs text-[#64748B]">
+                    {user.position} • {user.department}
+                  </div>
+                  <div className="text-[11px] text-[#94A3B8]">{user.email}</div>
+                </div>
+                <div className="flex items-center gap-2 border-t border-[#F1F5F9] pt-2.5">
+                  <div className="flex-1">
+                    <Select
+                      aria-label={`เปลี่ยนบทบาทของ ${user.employeeName}`}
+                      value={user.roleId}
+                      onChange={(nextRoleId) => onAssignRole(user, nextRoleId)}
+                      options={activeRoles.map((r) => ({ value: r.id, label: r.name }))}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRemoveTarget(user)}
+                    className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#E2E8F0] text-[#64748B] hover:bg-rose-50 hover:text-rose-600"
+                    aria-label="นำออก"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <TableContainer className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[24%]">รหัส / ผู้ใช้งาน</TableHead>
@@ -223,6 +273,7 @@ export function UserRoleMappingPanel({
             </TableBody>
           </Table>
         </TableContainer>
+        </>
       )}
 
       <Modal

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePersistentState } from "@/utils/usePersistentState";
 import { useSearchParams } from "next/navigation";
 import {
@@ -31,10 +31,10 @@ import { IdpActivitiesPanel } from "./IdpActivitiesPanel";
 import { IdpProgressPanel } from "./IdpProgressPanel";
 import { IdpEvaluationPanel } from "./IdpEvaluationPanel";
 
-type IdpTabKey = "plans" | "activities" | "tracking" | "evaluation";
-const VALID_TABS: IdpTabKey[] = ["plans", "activities", "tracking", "evaluation"];
+type IdpTabKey = "plans" | "activities" | "tracking";
+const VALID_TABS: IdpTabKey[] = ["plans", "activities", "tracking"];
 
-const TAB_META: Record<IdpTabKey, { title: string; subtitle: string; hint: string }> = {
+const TAB_META: Record<IdpTabKey, { title: string; subtitle: string; hint: string; isConsolidated?: boolean }> = {
   plans: {
     title: "แผนพัฒนารายบุคคล (Employee IDP)",
     subtitle: "กำหนดและอนุมัติแผนพัฒนาทักษะรายบุคคลประจำปี เชื่อมโยงจากผลประเมินและช่องว่างทักษะ (Skill Gap)",
@@ -46,21 +46,29 @@ const TAB_META: Record<IdpTabKey, { title: string; subtitle: string; hint: strin
     hint: "สัดส่วน 70-20-10 ช่วยให้การพัฒนาพนักงานเกิดขึ้นได้จริงจากการปฏิบัติงานและมีพี่เลี้ยงดูแล",
   },
   tracking: {
-    title: "ติดตามความคืบหน้า IDP (Progress Tracking)",
-    subtitle: "ติดตามหลักฐานการพัฒนา รายงานความก้าวหน้า และบันทึกคำแนะนำ (Feedback) จากหัวหน้างานเป็นระยะ",
-    hint: "กิจกรรมที่มีความคืบหน้าต่ำกว่าเกณฑ์จะแสดงสถานะ 'ล่าช้ากว่าแผน' เพื่อเร่งติดตามช่วยเหลือ",
-  },
-  evaluation: {
-    title: "ประเมินผลแผนพัฒนา (IDP Evaluation)",
-    subtitle: "สรุปผลลัพธ์การพัฒนาปลายรอบ เปรียบเทียบระดับทักษะก่อนและหลังการพัฒนาตามแผน IDP",
-    hint: "ระดับทักษะที่เพิ่มขึ้นจะช่วยยืนยันความคุ้มค่าของการพัฒนาและนำไปใช้วางแผน Career Path ต่อ",
+    title: "ติดตามและประเมินผลแผน IDP",
+    subtitle: "ติดตามหลักฐานความคืบหน้า คำแนะนำหัวหน้างาน และสรุปผลลัพธ์ก่อน-หลังการพัฒนาในที่เดียว",
+    hint: "รวมแท็บติดตามความคืบหน้าและประเมินผลแผน IDP เข้าด้วยกัน",
+    isConsolidated: true,
   },
 };
 
 export function IdpWorkspace() {
   const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab") as IdpTabKey | null;
-  const activeTab: IdpTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "plans";
+  const rawTab = searchParams.get("tab");
+  const normalizedTab = rawTab === "evaluation" ? "tracking" : rawTab;
+  const activeTab: IdpTabKey =
+    normalizedTab && VALID_TABS.includes(normalizedTab as IdpTabKey)
+      ? (normalizedTab as IdpTabKey)
+      : "plans";
+  const [trackingView, setTrackingView] = useState<"tracking" | "evaluation">(
+    rawTab === "evaluation" ? "evaluation" : "tracking"
+  );
+
+  useEffect(() => {
+    if (rawTab === "evaluation") setTrackingView("evaluation");
+    else if (rawTab === "tracking") setTrackingView("tracking");
+  }, [rawTab]);
 
   const [plans, setPlans] = usePersistentState<EmployeeIdpItem[]>("hrd_idp_plans_v1", INITIAL_EMPLOYEE_IDPS);
   const [activities, setActivities] = usePersistentState<IdpActivityItem[]>("hrd_idp_acts_v1", INITIAL_IDP_ACTIVITIES);
@@ -113,7 +121,7 @@ export function IdpWorkspace() {
       ];
     }
 
-    if (activeTab === "tracking") {
+    if (activeTab === "tracking" && trackingView === "tracking") {
       const onTrack = trackings.filter((t) => t.status === "on-track").length;
       const atRisk = trackings.filter((t) => t.status === "at-risk").length;
       const completed = trackings.filter((t) => t.status === "completed").length;
@@ -153,7 +161,7 @@ export function IdpWorkspace() {
       ];
     }
 
-    if (activeTab === "evaluation") {
+    if (activeTab === "tracking" && trackingView === "evaluation") {
       const evaluated = evaluations.filter((e) => e.result !== "pending");
       const achieved = evaluations.filter(
         (e) => e.result === "achieved" || e.result === "exceed"
@@ -235,14 +243,14 @@ export function IdpWorkspace() {
         color: "bg-[#FEF3C7] text-[#D97706]",
       },
     ];
-  }, [activeTab, plans, activities, trackings, evaluations]);
+  }, [activeTab, trackingView, plans, activities, trackings, evaluations]);
 
   const meta = TAB_META[activeTab];
 
   return (
     <div className="w-full space-y-6">
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold text-[#1E293B]">{meta.title}</h1>
           <InfoHint content={meta.hint} />
         </div>
@@ -319,72 +327,102 @@ export function IdpWorkspace() {
           />
         )}
         {activeTab === "tracking" && (
-          <IdpProgressPanel
-            items={trackings}
-            activities={activities}
-            onChange={(nextTrackings) => {
-              setTrackings(nextTrackings);
-              const nextActivities = activities.map((act) => {
-                const matched = nextTrackings.find(
-                  (t) =>
-                    (t.activityCode && t.activityCode === act.code) ||
-                    (t.employeeName === act.employeeName && t.activityTitle === act.title)
-                );
-                if (!matched) return act;
-                return {
-                  ...act,
-                  progress: matched.progress,
-                  evidenceNote: matched.evidenceNote,
-                  status: (matched.progress >= 100
-                    ? "done"
-                    : matched.progress > 0
-                      ? "in-progress"
-                      : "planned") as "planned" | "in-progress" | "done",
-                };
-              });
-              setActivities(nextActivities);
-              setPlans((prevPlans) =>
-                prevPlans.map((p) => {
-                  const linked = nextActivities.filter((a) => a.idpCode === p.code);
-                  if (linked.length === 0) return p;
-                  const avgProg = Math.round(
-                    linked.reduce((acc, a) => acc + a.progress, 0) / linked.length
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
+              <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setTrackingView("tracking")}
+                  className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
+                    trackingView === "tracking"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ติดตามความคืบหน้า
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTrackingView("evaluation")}
+                  className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
+                    trackingView === "evaluation"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ประเมินผลแผน IDP
+                </button>
+              </div>
+            </div>
+
+            {trackingView === "tracking" ? (
+              <IdpProgressPanel
+                items={trackings}
+                activities={activities}
+                onChange={(nextTrackings) => {
+                  setTrackings(nextTrackings);
+                  const nextActivities = activities.map((act) => {
+                    const matched = nextTrackings.find(
+                      (t) =>
+                        (t.activityCode && t.activityCode === act.code) ||
+                        (t.employeeName === act.employeeName && t.activityTitle === act.title)
+                    );
+                    if (!matched) return act;
+                    return {
+                      ...act,
+                      progress: matched.progress,
+                      evidenceNote: matched.evidenceNote,
+                      status: (matched.progress >= 100
+                        ? "done"
+                        : matched.progress > 0
+                          ? "in-progress"
+                          : "planned") as "planned" | "in-progress" | "done",
+                    };
+                  });
+                  setActivities(nextActivities);
+                  setPlans((prevPlans) =>
+                    prevPlans.map((p) => {
+                      const linked = nextActivities.filter((a) => a.idpCode === p.code);
+                      if (linked.length === 0) return p;
+                      const avgProg = Math.round(
+                        linked.reduce((acc, a) => acc + a.progress, 0) / linked.length
+                      );
+                      return {
+                        ...p,
+                        progress: avgProg,
+                        status: avgProg === 100 ? "completed" : p.status,
+                      };
+                    })
                   );
-                  return {
-                    ...p,
-                    progress: avgProg,
-                    status: avgProg === 100 ? "completed" : p.status,
-                  };
-                })
-              );
-            }}
-            onNotify={notify}
-          />
-        )}
-        {activeTab === "evaluation" && (
-          <IdpEvaluationPanel
-            items={evaluations}
-            plans={plans}
-            activities={activities}
-            onChange={(nextEvaluations) => {
-              setEvaluations(nextEvaluations);
-              setPlans((prevPlans) =>
-                prevPlans.map((p) => {
-                  const matched = nextEvaluations.find(
-                    (e) =>
-                      (e.idpCode && e.idpCode === p.code) ||
-                      (e.employeeCode === p.employeeCode && e.focusGoal === p.focusGoal)
+                }}
+                onNotify={notify}
+              />
+            ) : (
+              <IdpEvaluationPanel
+                items={evaluations}
+                plans={plans}
+                activities={activities}
+                onChange={(nextEvaluations) => {
+                  setEvaluations(nextEvaluations);
+                  setPlans((prevPlans) =>
+                    prevPlans.map((p) => {
+                      const matched = nextEvaluations.find(
+                        (e) =>
+                          (e.idpCode && e.idpCode === p.code) ||
+                          (e.employeeCode === p.employeeCode && e.focusGoal === p.focusGoal)
+                      );
+                      if (!matched) return p;
+                      if (matched.result === "achieved" || matched.result === "exceed") {
+                        return { ...p, status: "completed", progress: 100 };
+                      }
+                      return p;
+                    })
                   );
-                  if (!matched) return p;
-                  if (matched.result === "achieved" || matched.result === "exceed") {
-                    return { ...p, status: "completed", progress: 100 };
-                  }
-                  return p;
-                })
-              );
-            }}
-            onNotify={notify}
-          />
+                }}
+                onNotify={notify}
+              />
+            )}
+          </div>
         )}
       </Card>
     </div>

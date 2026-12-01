@@ -88,7 +88,7 @@ export function SkillGapReportPanel({ rows, onNotify }: SkillGapReportPanelProps
               { value: "critical", label: "มี Gap เร่งด่วนสูง (≥ 8)" },
               { value: "normal", label: "ระดับปกติ (< 8)" },
             ]}
-            className="w-52"
+            className="w-full sm:w-52"
           />
         </div>
         <Tooltip content="ดาวน์โหลดรายงานสรุป Skill Gap เป็นไฟล์ CSV">

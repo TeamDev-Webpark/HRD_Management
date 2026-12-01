@@ -84,7 +84,7 @@ export function RbacAuditLogPanel({ logs }: RbacAuditLogPanelProps) {
               { value: "all", label: "เหตุการณ์: ทั้งหมด" },
               ...Object.entries(ACTION_META).map(([k, v]) => ({ value: k, label: v.label })),
             ]}
-            className="w-52"
+            className="w-full sm:w-52"
           />
         </div>
         <div className="flex items-center gap-3">
@@ -112,41 +112,65 @@ export function RbacAuditLogPanel({ logs }: RbacAuditLogPanelProps) {
           description="ลองปรับคำค้นหาใหม่"
         />
       ) : (
-        <TableContainer>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[18%]">วัน-เวลา</TableHead>
-                <TableHead className="w-[18%]">ผู้ดำเนินการ</TableHead>
-                <TableHead className="w-[18%] text-center">ประเภทเหตุการณ์</TableHead>
-                <TableHead className="w-[20%]">เป้าหมาย</TableHead>
-                <TableHead className="w-[26%]">รายละเอียดการเปลี่ยนแปลง</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((log) => {
-                const aMeta = ACTION_META[log.actionType];
-                return (
-                  <TableRow key={log.id}>
-                    <TableCell className="font-mono text-xs text-[#475569]">
-                      {log.timestamp}
-                    </TableCell>
-                    <TableCell className="font-semibold text-[#1E293B]">
-                      {log.actorName}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant={aMeta.variant}>{aMeta.label}</Badge>
-                    </TableCell>
-                    <TableCell className="font-medium text-[#2563EB]">{log.target}</TableCell>
-                    <TableCell className="text-xs leading-relaxed text-[#475569]">
-                      {log.detail}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <>
+          <div className="space-y-3 md:hidden">
+            {filtered.map((log) => {
+              const aMeta = ACTION_META[log.actionType];
+              return (
+                <div
+                  key={log.id}
+                  className="space-y-2 rounded-xl border border-[#EEF2F6] bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant={aMeta.variant}>{aMeta.label}</Badge>
+                    <span className="font-mono text-[11px] text-[#64748B]">{log.timestamp}</span>
+                  </div>
+                  <div className="text-sm font-semibold text-[#2563EB]">{log.target}</div>
+                  <p className="text-xs leading-relaxed text-[#475569]">{log.detail}</p>
+                  <div className="border-t border-[#F1F5F9] pt-2 text-xs text-[#64748B]">
+                    ผู้ดำเนินการ: <span className="font-semibold text-[#1E293B]">{log.actorName}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <TableContainer className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[18%]">วัน-เวลา</TableHead>
+                  <TableHead className="w-[18%]">ผู้ดำเนินการ</TableHead>
+                  <TableHead className="w-[18%] text-center">ประเภทเหตุการณ์</TableHead>
+                  <TableHead className="w-[20%]">เป้าหมาย</TableHead>
+                  <TableHead className="w-[26%]">รายละเอียดการเปลี่ยนแปลง</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((log) => {
+                  const aMeta = ACTION_META[log.actionType];
+                  return (
+                    <TableRow key={log.id}>
+                      <TableCell className="font-mono text-xs text-[#475569]">
+                        {log.timestamp}
+                      </TableCell>
+                      <TableCell className="font-semibold text-[#1E293B]">
+                        {log.actorName}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant={aMeta.variant}>{aMeta.label}</Badge>
+                      </TableCell>
+                      <TableCell className="font-medium text-[#2563EB]">{log.target}</TableCell>
+                      <TableCell className="text-xs leading-relaxed text-[#475569]">
+                        {log.detail}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </>
       )}
     </div>
   );

@@ -92,7 +92,7 @@ export function TrainingBudgetReportPanel({
               { value: "high", label: "ใช้งบสูง (≥ 90%)" },
               { value: "normal", label: "ใช้งบปกติ (< 90%)" },
             ]}
-            className="w-48"
+            className="w-full sm:w-48"
           />
         </div>
         <Tooltip content="ดาวน์โหลดรายงานการใช้งบประมาณฝึกอบรมเป็นไฟล์ CSV">

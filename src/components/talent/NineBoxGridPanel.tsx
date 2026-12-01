@@ -117,7 +117,7 @@ export function NineBoxGridPanel({ items, onChange, onNotify }: NineBoxGridPanel
               value={deptFilter}
               onChange={setDeptFilter}
               options={deptOptions}
-              className="w-52"
+              className="w-full sm:w-52"
             />
             <span className="text-[#475569]">
               <span className="font-bold text-emerald-700">B9 (Star) = สูงสุด</span> •{" "}

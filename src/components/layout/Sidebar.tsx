@@ -226,10 +226,22 @@ function SidebarNavList({
                           />
                           <ul className="space-y-0.5">
                             {section.items.map((sub) => {
+                              const TAB_ALIASES: Record<string, string> = {
+                                matrix: "roles",
+                                evaluation: "tracking",
+                                ninebox: "pool",
+                                review: "potential",
+                                successors: "key-positions",
+                                "succession-plan": "readiness",
+                                attendance: "results",
+                              };
+                              const normalizedParam = activeTabParam
+                                ? TAB_ALIASES[activeTabParam] ?? activeTabParam
+                                : null;
                               const subActive =
                                 isCurrentRoute &&
-                                (activeTabParam
-                                  ? activeTabParam === sub.tabKey
+                                (normalizedParam
+                                  ? normalizedParam === sub.tabKey
                                   : sub.tabKey === firstTabKey);
 
                               return (

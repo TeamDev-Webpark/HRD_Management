@@ -98,7 +98,7 @@ export function TrainingHistoryReportPanel({
               { value: "in-progress", label: "กำลังสะสม" },
               { value: "behind", label: "ต่ำกว่าเกณฑ์" },
             ]}
-            className="w-48"
+            className="w-full sm:w-48"
           />
         </div>
         <Tooltip content="ดาวน์โหลดรายงานประวัติการอบรมรายบุคคลเป็นไฟล์ CSV">

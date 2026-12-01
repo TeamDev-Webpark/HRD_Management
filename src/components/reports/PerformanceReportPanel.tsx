@@ -109,7 +109,7 @@ export function PerformanceReportPanel({ rows, onNotify }: PerformanceReportPane
               { value: "has-pip", label: "มีพนักงานเข้าแผน PIP" },
               { value: "complete", label: "ประเมินครบแล้ว 100%" },
             ]}
-            className="w-52"
+            className="w-full sm:w-52"
           />
         </div>
         <Tooltip content="ดาวน์โหลดตารางสรุปผลประเมินเป็นไฟล์ CSV (เปิดด้วย Excel ภาษาไทยได้ทันที)">

@@ -89,7 +89,7 @@ export function CertificateReportPanel({ rows, onNotify }: CertificateReportPane
               { value: "expiring", label: "มีรายการใกล้หมดอายุ" },
               { value: "expired", label: "มีรายการหมดอายุแล้ว" },
             ]}
-            className="w-48"
+            className="w-full sm:w-48"
           />
         </div>
         <Tooltip content="ดาวน์โหลดรายงานสรุปใบประกาศนียบัตรและใบรับรองเป็นไฟล์ CSV">

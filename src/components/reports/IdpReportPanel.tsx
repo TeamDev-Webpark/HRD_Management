@@ -88,7 +88,7 @@ export function IdpReportPanel({ rows, onNotify }: IdpReportPanelProps) {
               { value: "on-track", label: "บรรลุเกณฑ์ (≥ 85%)" },
               { value: "watch", label: "ต่ำกว่าเกณฑ์ (< 85%)" },
             ]}
-            className="w-48"
+            className="w-full sm:w-48"
           />
         </div>
         <Tooltip content="ดาวน์โหลดรายงานความคืบหน้า IDP เป็นไฟล์ CSV">

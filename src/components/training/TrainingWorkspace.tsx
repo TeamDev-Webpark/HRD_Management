@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePersistentState } from "@/utils/usePersistentState";
 import {
@@ -127,9 +127,18 @@ const TRAINING_TABS: {
 
 export function TrainingWorkspace() {
   const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab") as TrainingTabKey | null;
-  const activeMeta = TRAINING_TABS.find((t) => t.key === tabParam) ?? TRAINING_TABS[0];
+  const rawTab = searchParams.get("tab");
+  const normalizedTab = rawTab === "attendance" ? "results" : rawTab;
+  const activeMeta = TRAINING_TABS.find((t) => t.key === normalizedTab) ?? TRAINING_TABS[0];
   const activeTab: TrainingTabKey = activeMeta.key;
+  const [resultsView, setResultsView] = useState<"results" | "attendance">(
+    rawTab === "attendance" ? "attendance" : "results"
+  );
+
+  useEffect(() => {
+    if (rawTab === "attendance") setResultsView("attendance");
+    else if (rawTab === "results") setResultsView("results");
+  }, [rawTab]);
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -626,8 +635,10 @@ export function TrainingWorkspace() {
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-[#0F172A]">{activeMeta.label}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold text-[#0F172A]">
+              {activeTab === "results" ? "เช็คชื่อและผลการอบรม" : activeMeta.label}
+            </h2>
             <InfoHint title={activeMeta.labelEn} content={activeMeta.description} />
           </div>
           <p className="mt-0.5 text-xs text-[#64748B]">{activeMeta.description}</p>
@@ -676,16 +687,46 @@ export function TrainingWorkspace() {
               onApproveEnrollment={handleApproveEnrollment}
             />
           )}
-          {activeTab === "attendance" && (
-            <TrainingAttendancePanel
-              records={attendance}
-              sessions={sessions}
-              onChange={setAttendance}
-              onNotify={showToast}
-            />
-          )}
           {activeTab === "results" && (
-            <TrainingResultsPanel items={results} onChange={setResults} onNotify={showToast} />
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
+                <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setResultsView("results")}
+                    className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
+                      resultsView === "results"
+                        ? "bg-white text-[#1E293B] shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E293B]"
+                    }`}
+                  >
+                    ผลการอบรมและประวัติ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResultsView("attendance")}
+                    className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
+                      resultsView === "attendance"
+                        ? "bg-white text-[#1E293B] shadow-xs"
+                        : "text-[#64748B] hover:text-[#1E293B]"
+                    }`}
+                  >
+                    เช็คชื่อเข้าอบรม
+                  </button>
+                </div>
+              </div>
+
+              {resultsView === "results" ? (
+                <TrainingResultsPanel items={results} onChange={setResults} onNotify={showToast} />
+              ) : (
+                <TrainingAttendancePanel
+                  records={attendance}
+                  sessions={sessions}
+                  onChange={setAttendance}
+                  onNotify={showToast}
+                />
+              )}
+            </div>
           )}
         </CardContent>
       </Card>

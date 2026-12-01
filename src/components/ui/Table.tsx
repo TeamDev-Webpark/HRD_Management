@@ -1,17 +1,64 @@
-import type {
-  HTMLAttributes,
-  TableHTMLAttributes,
-  TdHTMLAttributes,
-  ThHTMLAttributes,
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  type HTMLAttributes,
+  type TableHTMLAttributes,
+  type TdHTMLAttributes,
+  type ThHTMLAttributes,
 } from "react";
+
+interface TableContainerProps extends HTMLAttributes<HTMLDivElement> {
+  mobileCards?: boolean;
+}
 
 export function TableContainer({
   className = "",
+  mobileCards = true,
   children,
   ...props
-}: HTMLAttributes<HTMLDivElement>) {
+}: TableContainerProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !mobileCards) return;
+
+    const syncLabels = () => {
+      const headers = Array.from(el.querySelectorAll("thead th")).map((th) =>
+        (th.textContent || "").trim()
+      );
+      if (headers.length === 0) return;
+
+      el.querySelectorAll("tbody tr").forEach((row) => {
+        const cells = Array.from(row.children).filter(
+          (node): node is HTMLTableCellElement => node.tagName === "TD"
+        );
+        if (cells.length !== headers.length) {
+          cells.forEach((td) => td.removeAttribute("data-label"));
+          return;
+        }
+        cells.forEach((td, idx) => {
+          td.setAttribute("data-label", headers[idx] || "");
+        });
+      });
+    };
+
+    syncLabels();
+    const observer = new MutationObserver(syncLabels);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [mobileCards, children]);
+
   return (
-    <div className={`w-full overflow-x-auto bg-white ${className}`} {...props}>
+    <div
+      ref={containerRef}
+      className={`w-full bg-white ${
+        mobileCards ? "hrd-mobile-cards overflow-x-visible md:overflow-x-auto" : "overflow-x-auto"
+      } ${className}`}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -74,7 +121,7 @@ export function TableHead({
   ...props
 }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th className={`whitespace-nowrap px-4 py-3 font-semibold ${className}`} {...props}>
+    <th className={`px-4 py-3 font-semibold leading-snug ${className}`} {...props}>
       {children}
     </th>
   );

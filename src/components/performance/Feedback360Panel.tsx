@@ -120,7 +120,7 @@ export function Feedback360Panel({ items, onChange, onNotify }: Feedback360Panel
               { value: "collecting", label: "กำลังเก็บผล" },
               { value: "completed", label: "ครบถ้วนแล้ว" },
             ]}
-            className="w-44"
+            className="w-full sm:w-44"
           />
         </div>
         <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>

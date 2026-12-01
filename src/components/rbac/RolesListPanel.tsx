@@ -178,7 +178,7 @@ export function RolesListPanel({
               { value: "active", label: "เปิดใช้งาน" },
               { value: "inactive", label: "ปิดใช้งาน" },
             ]}
-            className="w-44"
+            className="w-full sm:w-44"
           />
         </div>
         <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={openCreate}>
@@ -193,8 +193,64 @@ export function RolesListPanel({
           description="ลองปรับคำค้นหาหรือสร้างบทบาทใหม่"
         />
       ) : (
-        <TableContainer>
-          <Table>
+        <>
+          <div className="space-y-3 md:hidden">
+            {filtered.map((role) => {
+              const totalPerms = Object.values(role.permissions).reduce(
+                (acc, list) => acc + list.length,
+                0
+              );
+              return (
+                <div
+                  key={role.id}
+                  className="space-y-2.5 rounded-xl border border-[#EEF2F6] bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-md bg-[#F3F0FF] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#7C6CF6]">
+                      {role.code}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant={role.isSystem ? "primary" : "neutral"}>
+                        {role.isSystem ? "ระบบ" : "Custom"}
+                      </Badge>
+                      <Badge variant={role.active ? "success" : "neutral"} dot>
+                        {role.active ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-[#1E293B]">{role.name}</div>
+                    <p className="mt-0.5 text-xs text-[#64748B]">{role.description}</p>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-xs text-[#64748B]">
+                    <span>
+                      {totalPerms}/60 สิทธิ์ • {role.usersCount} คน
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Button size="sm" variant="outline" onClick={() => openEdit(role)}>
+                        แก้ไข
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => onCopyRole(role)}>
+                        คัดลอก
+                      </Button>
+                      {!role.isSystem && (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => setDeleteTarget(role)}
+                        >
+                          ลบ
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <TableContainer className="hidden md:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[26%]">รหัส / ชื่อบทบาท (Role)</TableHead>
@@ -323,6 +379,7 @@ export function RolesListPanel({
             </TableBody>
           </Table>
         </TableContainer>
+        </>
       )}
 
       <Modal

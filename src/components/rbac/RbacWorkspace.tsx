@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
@@ -31,19 +31,15 @@ import { PermissionMatrixPanel } from "./PermissionMatrixPanel";
 import { UserRoleMappingPanel } from "./UserRoleMappingPanel";
 import { RbacAuditLogPanel } from "./RbacAuditLogPanel";
 
-type RbacTabKey = "roles" | "matrix" | "users" | "audit";
-const VALID_TABS: RbacTabKey[] = ["roles", "matrix", "users", "audit"];
+type RbacTabKey = "roles" | "users" | "audit";
+const VALID_TABS: RbacTabKey[] = ["roles", "users", "audit"];
 
-const TAB_META: Record<RbacTabKey, { title: string; subtitle: string; hint: string }> = {
+const TAB_META: Record<RbacTabKey, { title: string; subtitle: string; hint: string; isConsolidated?: boolean }> = {
   roles: {
-    title: "จัดการบทบาทผู้ใช้งาน (Dynamic Roles)",
-    subtitle: "สร้าง แก้ไข คัดลอก และเปิด-ปิดบทบาทได้อย่างอิสระ พร้อมระบบล็อกบทบาทมาตรฐานเพื่อความปลอดภัย",
-    hint: "บทบาทเริ่มต้น (Admin, Manager, Employee) ถูกป้องกันไม่ให้ลบ และ Admin ไม่สามารถปิดใช้งานได้",
-  },
-  matrix: {
-    title: "ตารางกำหนดสิทธิ์ (Permission Matrix 6 Actions)",
-    subtitle: "กำหนดสิทธิ์รายโมดูลครบทั้ง 6 การกระทำ (View, Create, Edit, Delete, Approve, Export) สำหรับแต่ละบทบาท",
-    hint: "คลิกชื่อโมดูลด้านซ้ายเพื่อเปิด/ปิดสิทธิ์ทั้งแถว และกดบันทึกเพื่อให้มีผลพร้อมลง Audit Log",
+    title: "บทบาทและสิทธิ์การใช้งาน (Roles & Permissions)",
+    subtitle: "สร้าง แก้ไข คัดลอก เปิด-ปิดบทบาท และกำหนดสิทธิ์ 6 Actions ในพื้นที่เดียว",
+    hint: "รวมเมนูจัดการบทบาทและตารางกำหนดสิทธิ์เข้าด้วยกัน เพื่อไม่ต้องสลับหน้าซ้ำซ้อน",
+    isConsolidated: true,
   },
   users: {
     title: "กำหนดบทบาทให้ผู้ใช้งาน (User-Role Mapping)",
@@ -59,8 +55,20 @@ const TAB_META: Record<RbacTabKey, { title: string; subtitle: string; hint: stri
 
 export function RbacWorkspace() {
   const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab") as RbacTabKey | null;
-  const activeTab: RbacTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "roles";
+  const rawTab = searchParams.get("tab");
+  const normalizedTab = rawTab === "matrix" ? "roles" : rawTab;
+  const activeTab: RbacTabKey =
+    normalizedTab && VALID_TABS.includes(normalizedTab as RbacTabKey)
+      ? (normalizedTab as RbacTabKey)
+      : "roles";
+  const [roleView, setRoleView] = useState<"roles" | "matrix">(
+    rawTab === "matrix" ? "matrix" : "roles"
+  );
+
+  useEffect(() => {
+    if (rawTab === "matrix") setRoleView("matrix");
+    else if (rawTab === "roles") setRoleView("roles");
+  }, [rawTab]);
 
   const [roles, setRoles] = usePersistentState<RoleDefinition[]>("hrd_rbac_roles_v1", INITIAL_ROLES);
   const [users, setUsers] = usePersistentState<UserRoleMappingItem[]>(
@@ -342,7 +350,7 @@ export function RbacWorkspace() {
   return (
     <div className="w-full space-y-6">
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold text-[#1E293B]">{meta.title}</h1>
           <InfoHint content={meta.hint} />
         </div>
@@ -385,20 +393,50 @@ export function RbacWorkspace() {
 
       <Card className="p-6">
         {activeTab === "roles" && (
-          <RolesListPanel
-            roles={roles}
-            onCreateRole={handleCreateRole}
-            onUpdateRole={handleUpdateRole}
-            onCopyRole={handleCopyRole}
-            onToggleRole={handleToggleRole}
-            onDeleteRole={handleDeleteRole}
-          />
-        )}
-        {activeTab === "matrix" && (
-          <PermissionMatrixPanel
-            roles={roles}
-            onSavePermissions={handleSavePermissions}
-          />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
+              <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setRoleView("roles")}
+                  className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
+                    roleView === "roles"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  รายการบทบาท (Roles)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoleView("matrix")}
+                  className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
+                    roleView === "matrix"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ตารางสิทธิ์ 6 Actions
+                </button>
+              </div>
+            </div>
+
+            {roleView === "roles" ? (
+              <RolesListPanel
+                roles={roles}
+                onCreateRole={handleCreateRole}
+                onUpdateRole={handleUpdateRole}
+                onCopyRole={handleCopyRole}
+                onToggleRole={handleToggleRole}
+                onDeleteRole={handleDeleteRole}
+              />
+            ) : (
+              <PermissionMatrixPanel
+                roles={roles}
+                onSavePermissions={handleSavePermissions}
+              />
+            )}
+          </div>
         )}
         {activeTab === "users" && (
           <UserRoleMappingPanel

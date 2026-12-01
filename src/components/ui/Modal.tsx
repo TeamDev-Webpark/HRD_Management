@@ -59,14 +59,14 @@ export function Modal({
       />
 
       <div
-        className={`relative z-10 w-full rounded-2xl border border-[#E2E8F0] bg-white shadow-xl ${SIZE_CLASSES[size]} ${className}`}
+        className={`relative z-10 flex max-h-[90vh] w-full flex-col rounded-2xl border border-[#E2E8F0] bg-white shadow-xl ${SIZE_CLASSES[size]} ${className}`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-7 py-5">
-          <div>
-            <h3 id="modal-title" className="text-lg font-semibold text-[#1E293B]">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E2E8F0] px-4 py-4 sm:px-7 sm:py-5">
+          <div className="min-w-0">
+            <h3 id="modal-title" className="text-base font-semibold text-[#1E293B] sm:text-lg">
               {title}
             </h3>
-            {description && <p className="mt-1 text-sm text-[#64748B]">{description}</p>}
+            {description && <p className="mt-1 text-xs text-[#64748B] sm:text-sm">{description}</p>}
           </div>
           <button
             type="button"
@@ -78,10 +78,10 @@ export function Modal({
           </button>
         </div>
 
-        <div className="max-h-[82vh] overflow-y-auto px-7 py-6 hrd-scrollbar">{children}</div>
+        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6 hrd-scrollbar">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-3 rounded-b-2xl border-t border-[#E2E8F0] bg-[#F8FAFC] px-7 py-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 rounded-b-2xl border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3.5 sm:gap-3 sm:px-7 sm:py-4">
             {footer}
           </div>
         )}

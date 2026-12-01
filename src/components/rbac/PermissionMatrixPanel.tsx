@@ -90,7 +90,7 @@ export function PermissionMatrixPanel({
             value={activeRole.id}
             onChange={handleSwitchRole}
             options={roles.map((r) => ({ value: r.id, label: `${r.name} (${r.code})` }))}
-            className="w-72"
+            className="w-full sm:w-72"
           />
           {activeRole.isProtectedAdmin && (
             <Tooltip content="เพื่อความปลอดภัย สิทธิ์โมดูล 10 (Settings & RBAC) ของ Admin จะถูกล็อกไว้ไม่ให้เอาออก">

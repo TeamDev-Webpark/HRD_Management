@@ -29,7 +29,7 @@ export function Pagination({
         <strong className="text-[#1E293B]">{totalItems}</strong> รายการ
       </p>
 
-      <div className="inline-flex items-center gap-1">
+      <div className="inline-flex flex-wrap items-center gap-1">
         <button
           type="button"
           disabled={safePage <= 1}

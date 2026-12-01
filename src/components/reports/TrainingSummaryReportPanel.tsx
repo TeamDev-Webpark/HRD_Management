@@ -97,7 +97,7 @@ export function TrainingSummaryReportPanel({
               { value: "Technical", label: "Technical" },
               { value: "Soft Skills", label: "Soft Skills" },
             ]}
-            className="w-44"
+            className="w-full sm:w-44"
           />
         </div>
         <Tooltip content="ดาวน์โหลดรายงานสรุปการฝึกอบรมเป็นไฟล์ CSV">

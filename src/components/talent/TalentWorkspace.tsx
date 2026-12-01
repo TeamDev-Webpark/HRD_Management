@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePersistentState } from "@/utils/usePersistentState";
 import { useSearchParams } from "next/navigation";
 import {
@@ -112,8 +112,42 @@ const TAB_META: Record<TalentTabKey, { title: string; subtitle: string; hint: st
 
 export function TalentWorkspace() {
   const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab") as TalentTabKey | null;
-  const activeTab: TalentTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "pool";
+  const rawTab = searchParams.get("tab");
+  const TAB_ALIAS: Record<string, TalentTabKey> = {
+    ninebox: "pool",
+    review: "potential",
+    successors: "key-positions",
+    "succession-plan": "readiness",
+  };
+  const mappedTab = (rawTab && TAB_ALIAS[rawTab]) || rawTab;
+  const activeTab: TalentTabKey =
+    mappedTab && VALID_TABS.includes(mappedTab as TalentTabKey)
+      ? (mappedTab as TalentTabKey)
+      : "pool";
+
+  const [poolView, setPoolView] = useState<"pool" | "ninebox">(
+    rawTab === "ninebox" ? "ninebox" : "pool"
+  );
+  const [potentialView, setPotentialView] = useState<"potential" | "review">(
+    rawTab === "review" ? "review" : "potential"
+  );
+  const [keyPosView, setKeyPosView] = useState<"key-positions" | "successors">(
+    rawTab === "successors" ? "successors" : "key-positions"
+  );
+  const [readinessView, setReadinessView] = useState<"readiness" | "succession-plan">(
+    rawTab === "succession-plan" ? "succession-plan" : "readiness"
+  );
+
+  useEffect(() => {
+    if (rawTab === "ninebox") setPoolView("ninebox");
+    else if (rawTab === "pool") setPoolView("pool");
+    else if (rawTab === "review") setPotentialView("review");
+    else if (rawTab === "potential") setPotentialView("potential");
+    else if (rawTab === "successors") setKeyPosView("successors");
+    else if (rawTab === "key-positions") setKeyPosView("key-positions");
+    else if (rawTab === "succession-plan") setReadinessView("succession-plan");
+    else if (rawTab === "readiness") setReadinessView("readiness");
+  }, [rawTab]);
 
   const { talentPool: pool, setTalentPool: setPool } = useDemoStore();
   const [potentials, setPotentials] = usePersistentState<PotentialAssessmentItem[]>(
@@ -468,7 +502,7 @@ export function TalentWorkspace() {
   return (
     <div className="w-full space-y-6">
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold text-[#1E293B]">{meta.title}</h1>
           <InfoHint content={meta.hint} />
         </div>
@@ -511,94 +545,210 @@ export function TalentWorkspace() {
 
       <Card className="p-6">
         {activeTab === "pool" && (
-          <TalentPoolPanel items={pool} onChange={setPool} onNotify={notify} />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
+              <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setPoolView("pool")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    poolView === "pool"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ทะเบียน Talent Pool
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPoolView("ninebox")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    poolView === "ninebox"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ตาราง 9-Box Grid
+                </button>
+              </div>
+            </div>
+            {poolView === "pool" ? (
+              <TalentPoolPanel items={pool} onChange={setPool} onNotify={notify} />
+            ) : (
+              <NineBoxGridPanel items={pool} onChange={setPool} onNotify={notify} />
+            )}
+          </div>
         )}
         {activeTab === "potential" && (
-          <PotentialAssessmentPanel
-            items={potentials}
-            onChange={(nextPotentials) => {
-              setPotentials(nextPotentials);
-              setPool(
-                pool.map((t) => {
-                  const matched = nextPotentials.find(
-                    (p) => p.employeeCode === t.employeeCode && p.status === "assessed"
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
+              <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setPotentialView("potential")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    potentialView === "potential"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ประเมินศักยภาพ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPotentialView("review")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    potentialView === "review"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ทบทวน Talent Review
+                </button>
+              </div>
+            </div>
+            {potentialView === "potential" ? (
+              <PotentialAssessmentPanel
+                items={potentials}
+                onChange={(nextPotentials) => {
+                  setPotentials(nextPotentials);
+                  setPool(
+                    pool.map((t) => {
+                      const matched = nextPotentials.find(
+                        (p) => p.employeeCode === t.employeeCode && p.status === "assessed"
+                      );
+                      if (!matched) return t;
+                      const avg =
+                        (matched.learningAgility + matched.leadershipDrive + matched.strategicThinking) /
+                        3;
+                      const nextPotScore: 1 | 2 | 3 = avg >= 4.2 ? 3 : avg >= 3.5 ? 2 : 1;
+                      return { ...t, potential: nextPotScore };
+                    })
                   );
-                  if (!matched) return t;
-                  const avg =
-                    (matched.learningAgility + matched.leadershipDrive + matched.strategicThinking) /
-                    3;
-                  const nextPotScore: 1 | 2 | 3 = avg >= 4.2 ? 3 : avg >= 3.5 ? 2 : 1;
-                  return { ...t, potential: nextPotScore };
-                })
-              );
-            }}
-            onNotify={notify}
-          />
-        )}
-        {activeTab === "ninebox" && (
-          <NineBoxGridPanel items={pool} onChange={setPool} onNotify={notify} />
-        )}
-        {activeTab === "review" && (
-          <TalentReviewPanel
-            items={reviews}
-            pool={pool}
-            onChange={setReviews}
-            onNotify={notify}
-          />
+                }}
+                onNotify={notify}
+              />
+            ) : (
+              <TalentReviewPanel
+                items={reviews}
+                pool={pool}
+                onChange={setReviews}
+                onNotify={notify}
+              />
+            )}
+          </div>
         )}
         {activeTab === "key-positions" && (
-          <KeyPositionsPanel
-            items={keyPositions}
-            successors={successors}
-            onChange={setKeyPositions}
-            onNotify={notify}
-          />
-        )}
-        {activeTab === "successors" && (
-          <SuccessorsPanel
-            items={successors}
-            keyPositions={keyPositions}
-            onChange={setSuccessors}
-            onNotify={notify}
-          />
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
+              <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setKeyPosView("key-positions")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    keyPosView === "key-positions"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ตำแหน่งสำคัญ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKeyPosView("successors")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    keyPosView === "successors"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ผู้สืบทอดตำแหน่ง
+                </button>
+              </div>
+            </div>
+            {keyPosView === "key-positions" ? (
+              <KeyPositionsPanel
+                items={keyPositions}
+                successors={successors}
+                onChange={setKeyPositions}
+                onNotify={notify}
+              />
+            ) : (
+              <SuccessorsPanel
+                items={successors}
+                keyPositions={keyPositions}
+                onChange={setSuccessors}
+                onNotify={notify}
+              />
+            )}
+          </div>
         )}
         {activeTab === "readiness" && (
-          <ReadinessAssessmentPanel
-            items={readinessList}
-            successors={successors}
-            onChange={(nextReadiness) => {
-              setReadinessList(nextReadiness);
-              setSuccessors(
-                successors.map((s) => {
-                  const matched = nextReadiness.find(
-                    (r) =>
-                      r.candidateName === s.candidateName &&
-                      r.targetKeyPosition === s.targetKeyPosition
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
+              <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setReadinessView("readiness")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    readinessView === "readiness"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  ประเมินความพร้อม
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadinessView("succession-plan")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    readinessView === "succession-plan"
+                      ? "bg-white text-[#1E293B] shadow-xs"
+                      : "text-[#64748B] hover:text-[#1E293B]"
+                  }`}
+                >
+                  แผนการสืบทอดตำแหน่ง
+                </button>
+              </div>
+            </div>
+            {readinessView === "readiness" ? (
+              <ReadinessAssessmentPanel
+                items={readinessList}
+                successors={successors}
+                onChange={(nextReadiness) => {
+                  setReadinessList(nextReadiness);
+                  setSuccessors(
+                    successors.map((s) => {
+                      const matched = nextReadiness.find(
+                        (r) =>
+                          r.candidateName === s.candidateName &&
+                          r.targetKeyPosition === s.targetKeyPosition
+                      );
+                      if (!matched) return s;
+                      const avg = Math.round(
+                        (matched.leadershipScore + matched.experienceScore + matched.skillMatchScore) /
+                          3
+                      );
+                      return {
+                        ...s,
+                        readiness: matched.readiness,
+                        readinessScore: avg,
+                      };
+                    })
                   );
-                  if (!matched) return s;
-                  const avg = Math.round(
-                    (matched.leadershipScore + matched.experienceScore + matched.skillMatchScore) /
-                      3
-                  );
-                  return {
-                    ...s,
-                    readiness: matched.readiness,
-                    readinessScore: avg,
-                  };
-                })
-              );
-            }}
-            onNotify={notify}
-          />
-        )}
-        {activeTab === "succession-plan" && (
-          <SuccessionPlanPanel
-            items={successionPlans}
-            keyPositions={keyPositions}
-            successors={successors}
-            onChange={setSuccessionPlans}
-            onNotify={notify}
-          />
+                }}
+                onNotify={notify}
+              />
+            ) : (
+              <SuccessionPlanPanel
+                items={successionPlans}
+                keyPositions={keyPositions}
+                successors={successors}
+                onChange={setSuccessionPlans}
+                onNotify={notify}
+              />
+            )}
+          </div>
         )}
       </Card>
     </div>

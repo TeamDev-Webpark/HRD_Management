@@ -33,6 +33,7 @@ export interface SidebarSubMenuItem {
   tabKey: string;
   group?: string;
   roles?: RoleKey[];
+  isUpdated?: boolean;
 }
 
 export interface SidebarMenuItem {

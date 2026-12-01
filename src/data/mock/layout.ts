@@ -58,8 +58,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
       { id: "trn-trainers", label: "วิทยากรและสถาบัน", href: "/training?tab=trainers", tabKey: "trainers", group: "งบประมาณและวิทยากร" },
       { id: "trn-sessions", label: "รุ่นฝึกอบรม", href: "/training?tab=sessions", tabKey: "sessions", group: "ดำเนินการและสรุปผล" },
       { id: "trn-enrollments", label: "ลงทะเบียนและอนุมัติ", href: "/training?tab=enrollments", tabKey: "enrollments", group: "ดำเนินการและสรุปผล" },
-      { id: "trn-attendance", label: "เช็คชื่อเข้าอบรม", href: "/training?tab=attendance", tabKey: "attendance", group: "ดำเนินการและสรุปผล" },
-      { id: "trn-results", label: "ผลการอบรมและประวัติ", href: "/training?tab=results", tabKey: "results", group: "ดำเนินการและสรุปผล" },
+      { id: "trn-results", label: "เช็คชื่อและผลการอบรม", href: "/training?tab=results", tabKey: "results", group: "ดำเนินการและสรุปผล", isUpdated: true },
     ],
   },
   {
@@ -109,8 +108,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
     children: [
       { id: "idp-plans", label: "แผน IDP รายบุคคล", href: "/idp?tab=plans", tabKey: "plans", group: "วางแผนและกิจกรรม" },
       { id: "idp-activities", label: "กิจกรรมพัฒนา 70-20-10", href: "/idp?tab=activities", tabKey: "activities", group: "วางแผนและกิจกรรม" },
-      { id: "idp-tracking", label: "ติดตามความคืบหน้า", href: "/idp?tab=tracking", tabKey: "tracking", group: "ติดตามและประเมินผล" },
-      { id: "idp-evaluation", label: "ประเมินผลแผน IDP", href: "/idp?tab=evaluation", tabKey: "evaluation", group: "ติดตามและประเมินผล" },
+      { id: "idp-tracking", label: "ติดตามและประเมินผล IDP", href: "/idp?tab=tracking", tabKey: "tracking", group: "ติดตามและประเมินผล", isUpdated: true },
     ],
   },
   {
@@ -139,14 +137,10 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
     icon: "talent",
     roles: ["admin", "manager"],
     children: [
-      { id: "tlt-pool", label: "ทะเบียน Talent Pool", href: "/talent?tab=pool", tabKey: "pool", group: "บริหารกลุ่ม Talent" },
-      { id: "tlt-potential", label: "ประเมินศักยภาพ", href: "/talent?tab=potential", tabKey: "potential", group: "บริหารกลุ่ม Talent" },
-      { id: "tlt-ninebox", label: "ตาราง 9-Box Grid", href: "/talent?tab=ninebox", tabKey: "ninebox", group: "บริหารกลุ่ม Talent" },
-      { id: "tlt-review", label: "ทบทวน Talent Review", href: "/talent?tab=review", tabKey: "review", group: "บริหารกลุ่ม Talent" },
-      { id: "suc-positions", label: "ตำแหน่งสำคัญ (Key Positions)", href: "/talent?tab=key-positions", tabKey: "key-positions", group: "แผนผู้สืบทอดตำแหน่ง" },
-      { id: "suc-candidates", label: "ผู้สืบทอดตำแหน่ง", href: "/talent?tab=successors", tabKey: "successors", group: "แผนผู้สืบทอดตำแหน่ง" },
-      { id: "suc-readiness", label: "ประเมินความพร้อม", href: "/talent?tab=readiness", tabKey: "readiness", group: "แผนผู้สืบทอดตำแหน่ง" },
-      { id: "suc-plan", label: "แผนการสืบทอดตำแหน่ง", href: "/talent?tab=succession-plan", tabKey: "succession-plan", group: "แผนผู้สืบทอดตำแหน่ง" },
+      { id: "tlt-pool", label: "Talent Pool & 9-Box Grid", href: "/talent?tab=pool", tabKey: "pool", group: "บริหารกลุ่ม Talent", isUpdated: true },
+      { id: "tlt-potential", label: "ประเมินศักยภาพ & Review", href: "/talent?tab=potential", tabKey: "potential", group: "บริหารกลุ่ม Talent", isUpdated: true },
+      { id: "suc-positions", label: "ตำแหน่งสำคัญ & ผู้สืบทอด", href: "/talent?tab=key-positions", tabKey: "key-positions", group: "แผนผู้สืบทอดตำแหน่ง", isUpdated: true },
+      { id: "suc-readiness", label: "ความพร้อม & แผนสืบทอด", href: "/talent?tab=readiness", tabKey: "readiness", group: "แผนผู้สืบทอดตำแหน่ง", isUpdated: true },
     ],
   },
   {
@@ -179,8 +173,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
     icon: "roles",
     roles: ["admin"],
     children: [
-      { id: "rbac-roles", label: "จัดการบทบาท (Roles)", href: "/roles?tab=roles", tabKey: "roles", group: "สิทธิ์และความปลอดภัย" },
-      { id: "rbac-matrix", label: "ตารางสิทธิ์ (6 Actions)", href: "/roles?tab=matrix", tabKey: "matrix", group: "สิทธิ์และความปลอดภัย" },
+      { id: "rbac-roles", label: "บทบาทและสิทธิ์ (Roles)", href: "/roles?tab=roles", tabKey: "roles", group: "สิทธิ์และความปลอดภัย", isUpdated: true },
       { id: "rbac-users", label: "กำหนดสิทธิ์ผู้ใช้งาน", href: "/roles?tab=users", tabKey: "users", group: "สิทธิ์และความปลอดภัย" },
       { id: "rbac-audit", label: "ประวัติการแก้ไขสิทธิ์", href: "/roles?tab=audit", tabKey: "audit", group: "สิทธิ์และความปลอดภัย" },
     ],
@@ -314,7 +307,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   },
   {
     id: "hrd-settings",
-    moduleCode: "10",
+    moduleCode: "11",
     section: "รายงานและระบบ",
     label: "ตั้งค่าระบบ HRD",
     labelEn: "HRD Settings",
