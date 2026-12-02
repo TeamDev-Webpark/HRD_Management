@@ -14,7 +14,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-dashboard",
     moduleCode: "01",
-    section: "ภาพรวม",
+    section: "ภาพรวมและรายงาน",
     label: "แดชบอร์ด HRD",
     labelEn: "HRD Dashboard",
     href: "/dashboard",
@@ -24,12 +24,12 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-performance",
     moduleCode: "02",
-    section: "พัฒนาและประเมินบุคลากร",
+    section: "วงจรประเมินผลงาน",
     label: "ประเมินผลงาน (PMS)",
     labelEn: "Performance (PMS)",
     href: "/performance",
     icon: "performance",
-    roles: ["admin", "manager"],
+    roles: ["admin"],
     children: [
       { id: "pms-cycles", label: "รอบการประเมินผล", href: "/performance?tab=cycles", tabKey: "cycles", group: "ตั้งค่าและเป้าหมาย" },
       { id: "pms-templates", label: "แบบฟอร์มและเกณฑ์ประเมิน", href: "/performance?tab=templates", tabKey: "templates", group: "ตั้งค่าและเป้าหมาย" },
@@ -44,12 +44,12 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-training",
     moduleCode: "03",
-    section: "พัฒนาและประเมินบุคลากร",
+    section: "วงจรฝึกอบรมและเรียนรู้",
     label: "การจัดการฝึกอบรม",
     labelEn: "Training Management",
     href: "/training",
     icon: "training",
-    roles: ["admin", "manager"],
+    roles: ["admin"],
     children: [
       { id: "trn-needs", label: "สำรวจความต้องการอบรม", href: "/training?tab=needs", tabKey: "needs", group: "วางแผนและหลักสูตร" },
       { id: "trn-catalog", label: "คลังหลักสูตร", href: "/training?tab=catalog", tabKey: "catalog", group: "วางแผนและหลักสูตร" },
@@ -64,12 +64,12 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-lms",
     moduleCode: "04",
-    section: "พัฒนาและประเมินบุคลากร",
+    section: "วงจรฝึกอบรมและเรียนรู้",
     label: "ระบบเรียนรู้ออนไลน์",
     labelEn: "LMS",
     href: "/lms",
     icon: "lms",
-    roles: ["admin", "manager"],
+    roles: ["admin"],
     children: [
       { id: "lms-content", label: "คลังบทเรียนและสื่อการเรียนรู้", href: "/lms?tab=content", tabKey: "content", group: "คอร์สและสื่อการเรียน", roles: ["admin", "manager"] },
       { id: "lms-questions", label: "คลังข้อสอบ", href: "/lms?tab=questions", tabKey: "questions", group: "สอบและใบรับรอง", roles: ["admin", "manager"] },
@@ -81,12 +81,12 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-competency",
     moduleCode: "05",
-    section: "พัฒนาและประเมินบุคลากร",
+    section: "วงจรทักษะ แผนพัฒนา และสายอาชีพ",
     label: "สมรรถนะและทักษะ",
     labelEn: "Competency & Skill",
     href: "/competency",
     icon: "competency",
-    roles: ["admin", "manager"],
+    roles: ["admin"],
     children: [
       { id: "cmp-dictionary", label: "คลังสมรรถนะ", href: "/competency?tab=dictionary", tabKey: "dictionary", group: "กรอบสมรรถนะและประเมินผล" },
       { id: "cmp-positions", label: "สมรรถนะประจำตำแหน่ง", href: "/competency?tab=positions", tabKey: "positions", group: "กรอบสมรรถนะและประเมินผล" },
@@ -99,12 +99,12 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-idp",
     moduleCode: "06",
-    section: "พัฒนาและประเมินบุคลากร",
+    section: "วงจรทักษะ แผนพัฒนา และสายอาชีพ",
     label: "แผนพัฒนารายบุคคล",
     labelEn: "IDP",
     href: "/idp",
     icon: "idp",
-    roles: ["admin", "manager"],
+    roles: ["admin"],
     children: [
       { id: "idp-plans", label: "แผน IDP รายบุคคล", href: "/idp?tab=plans", tabKey: "plans", group: "วางแผนและกิจกรรม" },
       { id: "idp-activities", label: "กิจกรรมพัฒนา 70-20-10", href: "/idp?tab=activities", tabKey: "activities", group: "วางแผนและกิจกรรม" },
@@ -114,12 +114,12 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-career",
     moduleCode: "07",
-    section: "พัฒนาและประเมินบุคลากร",
+    section: "วงจรทักษะ แผนพัฒนา และสายอาชีพ",
     label: "เส้นทางสายอาชีพ",
     labelEn: "Career Path",
     href: "/career",
     icon: "career",
-    roles: ["admin", "manager"],
+    roles: ["admin"],
     children: [
       { id: "car-families", label: "กลุ่มสายงาน (Job Family)", href: "/career?tab=families", tabKey: "families", group: "โครงสร้างสายอาชีพ" },
       { id: "car-paths", label: "เส้นทางความก้าวหน้า", href: "/career?tab=paths", tabKey: "paths", group: "โครงสร้างสายอาชีพ" },
@@ -130,12 +130,12 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-talent",
     moduleCode: "08",
-    section: "พัฒนาและประเมินบุคลากร",
+    section: "วงจร Talent และผู้สืบทอดตำแหน่ง",
     label: "Talent และผู้สืบทอด",
     labelEn: "Talent & Succession",
     href: "/talent",
     icon: "talent",
-    roles: ["admin", "manager"],
+    roles: ["admin"],
     children: [
       { id: "tlt-pool", label: "Talent Pool & 9-Box Grid", href: "/talent?tab=pool", tabKey: "pool", group: "บริหารกลุ่ม Talent", isUpdated: true },
       { id: "tlt-potential", label: "ประเมินศักยภาพ & Review", href: "/talent?tab=potential", tabKey: "potential", group: "บริหารกลุ่ม Talent", isUpdated: true },
@@ -146,7 +146,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-reports",
     moduleCode: "09",
-    section: "รายงานและระบบ",
+    section: "ภาพรวมและรายงาน",
     label: "รายงาน HRD",
     labelEn: "HRD Reports",
     href: "/reports",
@@ -166,7 +166,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-roles",
     moduleCode: "10",
-    section: "รายงานและระบบ",
+    section: "ฐานข้อมูลกลางและตั้งค่าระบบ",
     label: "บทบาทและสิทธิ์ (RBAC)",
     labelEn: "Role & Permission",
     href: "/roles",
@@ -293,7 +293,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-hrm",
     moduleCode: "HRM",
-    section: "รายงานและระบบ",
+    section: "ฐานข้อมูลกลางและตั้งค่าระบบ",
     label: "ข้อมูลอ้างอิง HRM",
     labelEn: "HRM Shared Views",
     href: "/hrm-reference",
@@ -308,7 +308,7 @@ export const ACTIVE_SIDEBAR_MENUS: SidebarMenuItem[] = [
   {
     id: "hrd-settings",
     moduleCode: "11",
-    section: "รายงานและระบบ",
+    section: "ฐานข้อมูลกลางและตั้งค่าระบบ",
     label: "ตั้งค่าระบบ HRD",
     labelEn: "HRD Settings",
     href: "/settings",

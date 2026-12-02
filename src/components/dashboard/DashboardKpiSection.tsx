@@ -13,6 +13,8 @@ import {
 } from "@/data/mock/dashboardKpi";
 import { DashboardBottomRow } from "./DashboardBottomRow";
 import { DashboardChartsRow } from "./DashboardChartsRow";
+import { dashboardService } from "@/services/dashboardService";
+import { useHydrated } from "@/hooks/useHydrated";
 
 function formatNumber(n: number): string {
   return new Intl.NumberFormat("th-TH").format(Math.round(n));
@@ -26,6 +28,7 @@ function formatBudgetShort(n: number): string {
 }
 
 export function DashboardKpiSection() {
+  const hydrated = useHydrated();
   const [period, setPeriod] = useState("2026-all");
   const [branch, setBranch] = useState("all");
   const [department, setDepartment] = useState("all");
@@ -45,37 +48,16 @@ export function DashboardKpiSection() {
   const deptScale = DEPARTMENT_SCALE[department] ?? 1;
   const combinedScale = branchShare * deptScale;
 
-  const stats = useMemo(() => {
-    const base = DASHBOARD_KPI_BY_DEPARTMENT[department] ?? DASHBOARD_KPI_BY_DEPARTMENT.all;
-    const periodMultiplier = activePeriodPreset.multiplier;
-
-    const totalEmployees = Math.max(8, Math.round(base.totalEmployees * branchShare));
-    const hours = Math.max(60, Math.round(base.totalTrainingHours * branchShare * periodMultiplier));
-    const avgHours = Number((hours / totalEmployees).toFixed(1));
-    const budgetUsed = Math.round(base.budgetUsed * branchShare * periodMultiplier);
-    const budgetAllocated = Math.max(
-      1,
-      Math.round(base.budgetAllocated * branchShare * periodMultiplier)
-    );
-    const budgetPercent = Math.round((budgetUsed / budgetAllocated) * 1000) / 10;
-
-    // Slight realistic variance across quarters/branches
-    const completionAdjust = branch === "hq" ? 1.4 : branch === "cnx" ? -1.1 : branch === "ryg" ? -0.6 : 0;
-    const trainingCompletionRate = Number(
-      Math.min(99, Math.max(65, base.trainingCompletionRate + completionAdjust)).toFixed(1)
-    );
-
-    return {
-      ...base,
-      totalEmployees,
-      hours,
-      avgHours,
-      budgetUsed,
-      budgetAllocated,
-      budgetPercent,
-      trainingCompletionRate,
-    };
-  }, [department, branch, branchShare, activePeriodPreset.multiplier]);
+  const stats = useMemo(
+    () =>
+      dashboardService.computeKpiStats({
+        department,
+        branch,
+        period,
+        live: hydrated,
+      }),
+    [department, branch, period, hydrated]
+  );
 
   const activeBranchLabel =
     DASHBOARD_BRANCH_OPTIONS.find((o) => o.value === branch)?.label ?? "";

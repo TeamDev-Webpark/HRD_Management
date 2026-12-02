@@ -303,9 +303,10 @@ export function AnnualPlanPanel({ items, onChange, onNotify }: AnnualPlanPanelPr
             placeholder="เช่น Agile Project Management Workshop"
             value={courseTitle}
             onChange={(e) => setCourseTitle(e.target.value)}
+            onClear={() => setCourseTitle("")}
             required
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Select
               label="หมวดหมู่"
               value={category}
@@ -313,24 +314,41 @@ export function AnnualPlanPanel({ items, onChange, onNotify }: AnnualPlanPanelPr
               options={TRAINING_CATEGORY_OPTIONS.filter((o) => o.value !== "all")}
             />
             <Select
-              label="ไตรมาสที่จัดอบรม"
-              value={formQuarter}
-              onChange={(v) => setFormQuarter(v as AnnualPlanItem["quarter"])}
-              options={[
-                { value: "Q1", label: "Q1 (ม.ค. – มี.ค.)" },
-                { value: "Q2", label: "Q2 (เม.ย. – มิ.ย.)" },
-                { value: "Q3", label: "Q3 (ก.ค. – ก.ย.)" },
-                { value: "Q4", label: "Q4 (ต.ค. – ธ.ค.)" },
-              ]}
+              label="กลุ่มเป้าหมาย / แผนก"
+              value={department}
+              onChange={setDepartment}
+              options={TRAINING_DEPARTMENT_OPTIONS.filter((o) => o.value !== "all")}
             />
           </div>
-          <Select
-            label="กลุ่มเป้าหมาย / แผนก"
-            value={department}
-            onChange={setDepartment}
-            options={TRAINING_DEPARTMENT_OPTIONS.filter((o) => o.value !== "all")}
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className="text-[13.5px] font-semibold text-[#334155] block">
+              ไตรมาสที่จัดอบรม
+            </label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {(
+                [
+                  { value: "Q1", label: "Q1 (ม.ค.–มี.ค.)" },
+                  { value: "Q2", label: "Q2 (เม.ย.–มิ.ย.)" },
+                  { value: "Q3", label: "Q3 (ก.ค.–ก.ย.)" },
+                  { value: "Q4", label: "Q4 (ต.ค.–ธ.ค.)" },
+                ] as const
+              ).map((q) => (
+                <button
+                  key={q.value}
+                  type="button"
+                  onClick={() => setFormQuarter(q.value)}
+                  className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all ${
+                    formQuarter === q.value
+                      ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] ring-2 ring-[#2563EB]/15"
+                      : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                  }`}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <Input
               label="จำนวนรุ่น"
               type="number"

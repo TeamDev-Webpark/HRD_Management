@@ -349,34 +349,48 @@ export function TrainerProviderPanel({ items, onChange, onNotify }: TrainerProvi
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="ชื่อวิทยากร / สถาบัน"
-              placeholder="เช่น อ.สมชาย ใจดี"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-            <Select
-              label="ประเภท"
-              value={type}
-              onChange={(v) => setType(v as TrainerType)}
-              options={TRAINER_TYPE_OPTIONS.filter((o) => o.value !== "all")}
-            />
+          <Input
+            label="ชื่อวิทยากร / สถาบัน"
+            placeholder="เช่น อ.สมชาย ใจดี"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onClear={() => setName("")}
+            required
+          />
+          <div className="space-y-1.5">
+            <label className="text-[13.5px] font-semibold text-[#334155] block">ประเภท</label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {TRAINER_TYPE_OPTIONS.filter((o) => o.value !== "all").map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setType(opt.value as TrainerType)}
+                  className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                    type === opt.value
+                      ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] ring-2 ring-[#2563EB]/15"
+                      : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
           <Input
             label="สังกัด / องค์กร"
             placeholder="ชื่อบริษัท สถาบัน หรือแผนกภายใน"
             value={org}
             onChange={(e) => setOrg(e.target.value)}
+            onClear={() => setOrg("")}
           />
           <Input
             label="ความเชี่ยวชาญ / หัวข้อที่สอน"
             placeholder="เช่น Leadership, Project Management, Excel"
             value={specialty}
             onChange={(e) => setSpecialty(e.target.value)}
+            onClear={() => setSpecialty("")}
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Input
               label="อัตราค่าบรรยายต่อวัน (บาท)"
               type="number"
@@ -384,7 +398,7 @@ export function TrainerProviderPanel({ items, onChange, onNotify }: TrainerProvi
               disabled={type === "Internal"}
               value={type === "Internal" ? "0" : rate}
               onChange={(e) => setRate(e.target.value)}
-              helperText={type === "Internal" ? "วิทยากรภายในไม่มีค่าจ้างภายนอก" : undefined}
+              placeholder={type === "Internal" ? "วิทยากรภายใน (0 บาท)" : "เช่น 25000"}
             />
             <Input
               label="อีเมล / ช่องทางติดต่อ"

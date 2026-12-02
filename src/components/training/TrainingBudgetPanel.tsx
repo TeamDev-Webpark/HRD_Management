@@ -332,44 +332,84 @@ export function TrainingBudgetPanel({ items, onChange, onNotify }: TrainingBudge
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <Input
                 label="ฝ่าย / แผนก (อ้างอิง HRM)"
                 placeholder="เช่น ฝ่ายบัญชีและการเงิน"
                 value={deptName}
                 onChange={(e) => setDeptName(e.target.value)}
+                onClear={() => setDeptName("")}
                 required
               />
             </div>
             <Input
               label="Cost Center"
+              placeholder="เช่น CC-1001"
               value={costCenter}
               onChange={(e) => setCostCenter(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input
-              label="งบจัดสรร (บาท)"
-              type="number"
-              min={0}
-              value={allocated}
-              onChange={(e) => setAllocated(e.target.value)}
-            />
-            <Input
-              label="เบิกจ่ายแล้ว (บาท)"
-              type="number"
-              min={0}
-              value={spent}
-              onChange={(e) => setSpent(e.target.value)}
-            />
-            <Input
-              label="จองงบไว้รอจัดอบรม (บาท)"
-              type="number"
-              min={0}
-              value={committed}
-              onChange={(e) => setCommitted(e.target.value)}
-            />
+          <div className="space-y-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC]/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#1E293B]">ตัวเลขงบประมาณ (บาท)</span>
+              <div className="flex flex-wrap gap-1.5">
+                {[100000, 250000, 500000, 1000000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setAllocated(String(amt))}
+                    className={`cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                      Number(allocated) === amt
+                        ? "bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]"
+                        : "bg-white text-[#64748B] ring-1 ring-[#E2E8F0] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    งบ ฿{(amt / 1000).toFixed(0)}k
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Input
+                label="งบจัดสรร (บาท)"
+                type="number"
+                min={0}
+                value={allocated}
+                onChange={(e) => setAllocated(e.target.value)}
+              />
+              <Input
+                label="เบิกจ่ายแล้ว (บาท)"
+                type="number"
+                min={0}
+                value={spent}
+                onChange={(e) => setSpent(e.target.value)}
+              />
+              <Input
+                label="จองงบไว้ (บาท)"
+                type="number"
+                min={0}
+                value={committed}
+                onChange={(e) => setCommitted(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-[#EEF2F6]">
+              <span className="text-[#64748B]">งบคงเหลือสุทธิ:</span>
+              <strong
+                className={`tabular-nums ${
+                  (Number(allocated) || 0) - (Number(spent) || 0) - (Number(committed) || 0) < 0
+                    ? "text-[#DC2626]"
+                    : "text-emerald-700"
+                }`}
+              >
+                ฿
+                {(
+                  (Number(allocated) || 0) -
+                  (Number(spent) || 0) -
+                  (Number(committed) || 0)
+                ).toLocaleString("th-TH")}
+              </strong>
+            </div>
           </div>
         </div>
       </Modal>

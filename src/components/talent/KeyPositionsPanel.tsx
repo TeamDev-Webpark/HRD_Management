@@ -123,6 +123,7 @@ export function KeyPositionsPanel({
   // View Detail & Delete Modals
   const [viewTarget, setViewTarget] = useState<KeyPositionItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KeyPositionItem | null>(null);
+  const [showOptionalDetails, setShowOptionalDetails] = useState(false);
 
   // Compute real successors linked to each key position
   const getLinkedSuccessors = (positionTitle: string) =>
@@ -581,32 +582,46 @@ export function KeyPositionsPanel({
             />
           </div>
 
-          {/* Vacancy Reason & Business Impact */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block font-semibold text-[#334155]">
-                สาเหตุความเสี่ยงว่างลง (Vacancy Risk Reason)
-              </label>
-              <textarea
-                rows={2}
-                value={vacancyReason}
-                onChange={(e) => setVacancyReason(e.target.value)}
-                placeholder="เช่น ผู้ดำรงตำแหน่งเตรียมเกษียณใน 18 เดือน, ตลาดแข่งขันสูง หรือเตรียมปรับเลื่อนขึ้น..."
-                className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block font-semibold text-[#334155]">
-                ผลกระทบต่อธุรกิจหากตำแหน่งว่าง (Business Impact)
-              </label>
-              <textarea
-                rows={2}
-                value={businessImpact}
-                onChange={(e) => setBusinessImpact(e.target.value)}
-                placeholder="เช่น กระทบการส่งมอบโปรเจกต์หลัก ลูกค้ารายใหญ่ หรือมาตรฐาน SLA ของฝ่าย..."
-                className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-              />
-            </div>
+          {/* Progressive Disclosure: Vacancy Reason & Business Impact */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white">
+            <button
+              type="button"
+              onClick={() => setShowOptionalDetails((prev) => !prev)}
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+            >
+              <span>ข้อมูลเพิ่มเติม (สาเหตุความเสี่ยงว่างลง &amp; ผลกระทบต่อธุรกิจ)</span>
+              <span className="text-[#2563EB]">
+                {showOptionalDetails ? "ซ่อน" : "+ แสดงเพิ่มเติม"}
+              </span>
+            </button>
+            {showOptionalDetails && (
+              <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] p-3.5 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-[#334155]">
+                    สาเหตุความเสี่ยงว่างลง (Vacancy Risk Reason)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={vacancyReason}
+                    onChange={(e) => setVacancyReason(e.target.value)}
+                    placeholder="เช่น ผู้ดำรงตำแหน่งเตรียมเกษียณใน 18 เดือน, ตลาดแข่งขันสูง หรือเตรียมปรับเลื่อนขึ้น..."
+                    className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-[#334155]">
+                    ผลกระทบต่อธุรกิจหากตำแหน่งว่าง (Business Impact)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={businessImpact}
+                    onChange={(e) => setBusinessImpact(e.target.value)}
+                    placeholder="เช่น กระทบการส่งมอบโปรเจกต์หลัก ลูกค้ารายใหญ่ หรือมาตรฐาน SLA ของฝ่าย..."
+                    className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </Modal>

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePersistentState } from "@/utils/usePersistentState";
+import { trainingService } from "@/services/trainingService";
+import { usePermission } from "@/hooks/usePermission";
 import {
   Award,
   BookOpen,
@@ -126,6 +128,7 @@ const TRAINING_TABS: {
 ];
 
 export function TrainingWorkspace() {
+  const { canApprove } = usePermission("m03");
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
   const normalizedTab = rawTab === "attendance" ? "results" : rawTab;
@@ -158,37 +161,25 @@ export function TrainingWorkspace() {
   };
 
   const handleApproveEnrollment = (item: (typeof enrollments)[0]) => {
-    const sess = sessions.find((s) => s.code === item.sessionCode || s.courseTitle === item.courseTitle);
-    if (sess) {
-      setSessions((prev) =>
-        prev.map((s) =>
-          s.id === sess.id
-            ? { ...s, enrolled: s.enrolled + 1 }
-            : s
-        )
-      );
-
-      setAttendance((prev) => {
-        const exists = prev.some(
-          (a) => a.sessionId === sess.id && a.employeeCode === item.employeeCode
-        );
-        if (exists) return prev;
-        return [
-          {
-            id: `ATT-${Date.now()}`,
-            sessionId: sess.id,
-            employeeCode: item.employeeCode,
-            employeeName: item.employeeName,
-            department: item.department,
-            position: item.position,
-            status: "present",
-            checkInTime: "08:55 น.",
-            note: "อนุมัติสิทธิ์เข้าอบรมและยืนยันที่นั่งแล้ว",
-          },
-          ...prev,
-        ];
-      });
+    if (!canApprove) {
+      showToast("คุณไม่มีสิทธิ์อนุมัติการลงทะเบียนอบรม");
+      return;
     }
+    const res = trainingService.approveEnrollment(
+      item,
+      sessions,
+      enrollments,
+      attendance,
+      courses,
+      budgets
+    );
+    if (!res.ok) {
+      if (res.error) showToast(res.error);
+      return;
+    }
+    setSessions(res.sessions);
+    setAttendance(res.attendance);
+    setBudgets(res.budgets);
   };
 
   // Context-aware KPI calculations per active sub-page
@@ -676,7 +667,27 @@ export function TrainingWorkspace() {
             <TrainerProviderPanel items={trainers} onChange={setTrainers} onNotify={showToast} />
           )}
           {activeTab === "sessions" && (
-            <TrainingSessionPanel items={sessions} onChange={setSessions} onNotify={showToast} />
+            <TrainingSessionPanel
+              items={sessions}
+              onChange={(nextSessions) => {
+                const cascade = trainingService.handleSessionStatusCascade(
+                  sessions,
+                  nextSessions,
+                  enrollments,
+                  courses,
+                  budgets
+                );
+                setSessions(cascade.sessions);
+                if (cascade.cancelledCodes.length > 0) {
+                  setEnrollments(cascade.enrollments);
+                  setBudgets(cascade.budgets);
+                  showToast(
+                    `ยกเลิกรุ่น ${cascade.cancelledCodes.join(", ")} พร้อมคืนที่นั่งและงบประมาณที่จองไว้แล้ว`
+                  );
+                }
+              }}
+              onNotify={showToast}
+            />
           )}
           {activeTab === "enrollments" && (
             <TrainingEnrollmentPanel

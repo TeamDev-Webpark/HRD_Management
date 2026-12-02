@@ -8,7 +8,7 @@ import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
 const EMPLOYEE_ALLOWED_ROUTES = ["/ess", "/lms", "/login"];
-const ADMIN_ONLY_ROUTES = ["/roles", "/settings", "/hrm-reference"];
+const MANAGER_ALLOWED_ROUTES = ["/dashboard", "/mss", "/reports", "/login"];
 
 export function MainLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -19,7 +19,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
     pathname !== "/login" &&
     pathname !== "/ui-kit" &&
     ((role === "employee" && !EMPLOYEE_ALLOWED_ROUTES.includes(pathname)) ||
-      (role === "manager" && ADMIN_ONLY_ROUTES.includes(pathname)));
+      (role === "manager" && !MANAGER_ALLOWED_ROUTES.includes(pathname)));
 
   useEffect(() => {
     if (isUnauthorized) {

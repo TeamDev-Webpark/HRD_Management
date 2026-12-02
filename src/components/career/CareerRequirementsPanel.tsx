@@ -94,6 +94,7 @@ export function CareerRequirementsPanel({
   // Detail & Delete Modals
   const [viewTarget, setViewTarget] = useState<CareerRequirementItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CareerRequirementItem | null>(null);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
 
   const familyOptions = useMemo(() => {
     const families = Array.from(
@@ -543,34 +544,48 @@ export function CareerRequirementsPanel({
             />
           </div>
 
-          {/* Required Certification & Evaluation Process */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label="ใบรับรอง / หลักสูตรบังคับ"
-              placeholder="เช่น AWS Solutions Architect หรือผ่านหลักสูตร Internal Lead"
-              value={requiredCert}
-              onChange={(e) => setRequiredCert(e.target.value)}
-            />
-            <Select
-              label="ขั้นตอนการพิจารณาเลื่อนระดับ"
-              value={evaluationProcess}
-              onChange={setEvaluationProcess}
-              options={EVAL_PROCESS_OPTIONS}
-            />
-          </div>
-
-          {/* Notes */}
-          <div className="space-y-1.5">
-            <label className="block font-semibold text-[#334155]">
-              หมายเหตุเพิ่มเติม / ข้อยกเว้น (ถ้ามี)
-            </label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="เช่น กรณี High Potential (9-Box) สามารถลดอายุงานขั้นต่ำลงได้ 6 เดือน..."
-              className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-            />
+          {/* Progressive Disclosure: Required Cert, Process & Notes */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white">
+            <button
+              type="button"
+              onClick={() => setShowOptionalFields((prev) => !prev)}
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+            >
+              <span>เกณฑ์เสริม (ใบรับรองบังคับ / ขั้นตอนพิจารณา / หมายเหตุ)</span>
+              <span className="text-[#2563EB]">
+                {showOptionalFields ? "ซ่อน" : "+ แสดงเพิ่มเติม"}
+              </span>
+            </button>
+            {showOptionalFields && (
+              <div className="space-y-3 border-t border-[#E2E8F0] p-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="ใบรับรอง / หลักสูตรบังคับ"
+                    placeholder="เช่น AWS Solutions Architect หรือผ่านหลักสูตร Internal Lead"
+                    value={requiredCert}
+                    onChange={(e) => setRequiredCert(e.target.value)}
+                  />
+                  <Select
+                    label="ขั้นตอนการพิจารณาเลื่อนระดับ"
+                    value={evaluationProcess}
+                    onChange={setEvaluationProcess}
+                    options={EVAL_PROCESS_OPTIONS}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-[#334155]">
+                    หมายเหตุเพิ่มเติม / ข้อยกเว้น (ถ้ามี)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="เช่น กรณี High Potential (9-Box) สามารถลดอายุงานขั้นต่ำลงได้ 6 เดือน..."
+                    className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </Modal>

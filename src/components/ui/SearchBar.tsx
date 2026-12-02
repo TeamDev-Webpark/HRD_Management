@@ -26,8 +26,14 @@ export function SearchBar({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && value) {
+            onChange("");
+            onClear?.();
+          }
+        }}
         placeholder={placeholder}
-        className={`h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pl-10 pr-9 text-[15px] text-[#1E293B] placeholder:text-[#94A3B8] transition-colors hover:border-[#CBD5E1] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 ${className}`}
+        className={`h-11 w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC]/80 pl-10 pr-9 text-[15px] text-[#1E293B] placeholder:text-[#94A3B8] transition-all hover:border-[#94A3B8] hover:bg-white focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-3 focus:ring-[#2563EB]/12 ${className}`}
         {...props}
       />
       {value && (

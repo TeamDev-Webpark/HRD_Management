@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { formatCurrentThaiDate } from "@/utils/thaiDate";
+import { usePersistentState } from "@/utils/usePersistentState";
 import {
   Briefcase,
   Building2,
@@ -10,6 +11,7 @@ import {
   Database,
   FolderOpen,
   Lock,
+  Plus,
   RefreshCw,
   Users,
 } from "lucide-react";
@@ -19,7 +21,10 @@ import {
   Card,
   EmptyState,
   InfoHint,
+  Input,
+  Modal,
   SearchBar,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -33,6 +38,7 @@ import {
   HRM_DEPARTMENTS_REF,
   HRM_EMPLOYEES_REF,
   HRM_POSITIONS_REF,
+  type HrmEmployeeRef,
 } from "@/data/mock/hrmReference";
 
 type HrmTabKey = "employees" | "departments" | "positions";
@@ -62,10 +68,70 @@ export function HrmReferenceWorkspace() {
   const activeTab: HrmTabKey =
     tabParam && VALID_TABS.includes(tabParam) ? tabParam : "employees";
 
+  const [employees, setEmployees] = usePersistentState<HrmEmployeeRef[]>(
+    "hrd_hrm_employees_v1",
+    HRM_EMPLOYEES_REF
+  );
   const [search, setSearch] = useState("");
   const [lastSynced, setLastSynced] = useState("27 พ.ย. 2569 09:00 น.");
   const [syncing, setSyncing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Demo HRM Add Employee Modal
+  const [addOpen, setAddOpen] = useState(false);
+  const [empCode, setEmpCode] = useState("");
+  const [empName, setEmpName] = useState("");
+  const [empEmail, setEmpEmail] = useState("");
+  const [empDept, setEmpDept] = useState(HRM_DEPARTMENTS_REF[0].name);
+  const [empPosition, setEmpPosition] = useState(HRM_POSITIONS_REF[0].title);
+  const [empType, setEmpType] = useState<HrmEmployeeRef["employmentType"]>("พนักงานประจำ");
+  const [empStatus, setEmpStatus] = useState<HrmEmployeeRef["status"]>("active");
+
+  const openAddModal = () => {
+    setEmpCode(`EMP-${String(1100 + employees.length).padStart(4, "0")}`);
+    setEmpName("");
+    setEmpEmail("");
+    setEmpDept(HRM_DEPARTMENTS_REF[0].name);
+    setEmpPosition(HRM_POSITIONS_REF[0].title);
+    setEmpType("พนักงานประจำ");
+    setEmpStatus("active");
+    setAddOpen(true);
+  };
+
+  const handleAddDemoEmployee = () => {
+    const code = empCode.trim();
+    const name = empName.trim();
+    if (!code || !name) return;
+
+    if (employees.some((e) => e.employeeCode.toLowerCase() === code.toLowerCase())) {
+      setToastMessage(`รหัสพนักงาน ${code} มีอยู่ในระบบ HRM แล้ว`);
+      setTimeout(() => setToastMessage(null), 3200);
+      return;
+    }
+
+    const deptObj = HRM_DEPARTMENTS_REF.find((d) => d.name === empDept) ?? HRM_DEPARTMENTS_REF[0];
+    const posObj = HRM_POSITIONS_REF.find((p) => p.title === empPosition) ?? HRM_POSITIONS_REF[0];
+
+    const newEmp: HrmEmployeeRef = {
+      id: `EMP-${Date.now()}`,
+      employeeCode: code,
+      name,
+      email: empEmail.trim() || `${code.toLowerCase()}@company.co.th`,
+      branch: deptObj.branch,
+      department: deptObj.name,
+      position: posObj.title,
+      jobGrade: posObj.jobGrade,
+      managerName: deptObj.headName,
+      employmentType: empType,
+      startDate: formatCurrentThaiDate(),
+      status: empStatus,
+    };
+
+    setEmployees((prev) => [newEmp, ...prev]);
+    setAddOpen(false);
+    setToastMessage(`เพิ่มพนักงานจำลอง "${name}" (${code}) เข้าฐานข้อมูล HRM Demo เรียบร้อยแล้ว`);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
 
   const handleSync = () => {
     setSyncing(true);
@@ -82,15 +148,15 @@ export function HrmReferenceWorkspace() {
 
   const filteredEmployees = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return HRM_EMPLOYEES_REF;
-    return HRM_EMPLOYEES_REF.filter(
+    if (!q) return employees;
+    return employees.filter(
       (e) =>
         e.employeeCode.toLowerCase().includes(q) ||
         e.name.toLowerCase().includes(q) ||
         e.department.toLowerCase().includes(q) ||
         e.position.toLowerCase().includes(q)
     );
-  }, [search]);
+  }, [search, employees]);
 
   const filteredDepts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -115,7 +181,9 @@ export function HrmReferenceWorkspace() {
     );
   }, [search]);
 
-  const totalHeadcount = HRM_DEPARTMENTS_REF.reduce((a, d) => a + d.headcount, 0);
+  const totalHeadcount =
+    HRM_DEPARTMENTS_REF.reduce((a, d) => a + d.headcount, 0) +
+    Math.max(0, employees.length - HRM_EMPLOYEES_REF.length);
   const kpiCards = [
     {
       label: "พนักงานทั้งหมด (HRM)",
@@ -165,16 +233,27 @@ export function HrmReferenceWorkspace() {
           <p className="text-sm text-[#64748B]">{meta.subtitle}</p>
         </div>
 
-        <Tooltip content="ดึงข้อมูลพนักงาน แผนก และตำแหน่งล่าสุดจากระบบ HRM">
-          <Button
-            variant="primary"
-            leftIcon={<RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />}
-            onClick={handleSync}
-            disabled={syncing}
-          >
-            {syncing ? "กำลังซิงค์..." : "ซิงค์ข้อมูลจาก HRM"}
-          </Button>
-        </Tooltip>
+        <div className="flex flex-wrap items-center gap-2">
+          {activeTab === "employees" && (
+            <Button
+              variant="outline"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={openAddModal}
+            >
+              เพิ่มพนักงาน (Demo HRM)
+            </Button>
+          )}
+          <Tooltip content="ดึงข้อมูลพนักงาน แผนก และตำแหน่งล่าสุดจากระบบ HRM">
+            <Button
+              variant="primary"
+              leftIcon={<RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />}
+              onClick={handleSync}
+              disabled={syncing}
+            >
+              {syncing ? "กำลังซิงค์..." : "ซิงค์ข้อมูลจาก HRM"}
+            </Button>
+          </Tooltip>
+        </div>
       </div>
 
       {/* 4 White KPI Cards with Hover Tooltips */}
@@ -367,6 +446,93 @@ export function HrmReferenceWorkspace() {
           </TableContainer>
         )}
       </Card>
+
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="เพิ่มพนักงานจำลองใน HRM (Demo)"
+        description="ข้อมูลจะถูกบันทึกใน Demo Local Storage เพื่อให้ทุกโมดูลใน HRD อ้างอิงใช้งานได้ทันที"
+        size="md"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setAddOpen(false)}>
+              ยกเลิก
+            </Button>
+            <Button
+              variant="primary"
+              leftIcon={<CheckCircle2 className="h-4 w-4" />}
+              onClick={handleAddDemoEmployee}
+              disabled={!empCode.trim() || !empName.trim()}
+            >
+              บันทึกพนักงาน
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3.5 text-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label="รหัสพนักงาน (Employee Code)"
+              required
+              value={empCode}
+              onChange={(e) => setEmpCode(e.target.value)}
+            />
+            <Input
+              label="ชื่อ-นามสกุล"
+              required
+              placeholder="เช่น สมหญิง ใจดี"
+              value={empName}
+              onChange={(e) => setEmpName(e.target.value)}
+            />
+          </div>
+          <Input
+            label="อีเมลบริษัท"
+            placeholder="ระบบสร้างให้อัตโนมัติหากเว้นว่าง"
+            value={empEmail}
+            onChange={(e) => setEmpEmail(e.target.value)}
+          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Select
+              label="ฝ่าย / แผนก (HRM)"
+              value={empDept}
+              onChange={setEmpDept}
+              options={HRM_DEPARTMENTS_REF.map((d) => ({
+                value: d.name,
+                label: d.name,
+              }))}
+            />
+            <Select
+              label="ตำแหน่งงาน"
+              value={empPosition}
+              onChange={setEmpPosition}
+              options={HRM_POSITIONS_REF.map((p) => ({
+                value: p.title,
+                label: `${p.title} (${p.jobGrade})`,
+              }))}
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Select
+              label="ประเภทการจ้างงาน"
+              value={empType}
+              onChange={(v) => setEmpType(v as HrmEmployeeRef["employmentType"])}
+              options={[
+                { value: "พนักงานประจำ", label: "พนักงานประจำ" },
+                { value: "สัญญาจ้าง", label: "สัญญาจ้าง" },
+              ]}
+            />
+            <Select
+              label="สถานะ"
+              value={empStatus}
+              onChange={(v) => setEmpStatus(v as HrmEmployeeRef["status"])}
+              options={[
+                { value: "active", label: "Active (ปฏิบัติงานปกติ)" },
+                { value: "probation", label: "Probation (ทดลองงาน)" },
+              ]}
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

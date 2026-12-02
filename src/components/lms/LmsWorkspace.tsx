@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatCurrentThaiDate } from "@/utils/thaiDate";
 import { usePersistentState } from "@/utils/usePersistentState";
+import { lmsService } from "@/services/lmsService";
 import {
   AlertTriangle,
   Award,
@@ -109,7 +110,7 @@ export function LmsWorkspace() {
 
   const [toast, setToast] = useState<string | null>(null);
   const [elearningCourses, setElearningCourses] = usePersistentState("hrd_lms_elearning_v1", INITIAL_ELEARNING_COURSES);
-  const [catalogCourses] = useState(INITIAL_LMS_COURSES);
+  const [catalogCourses] = usePersistentState("hrd_lms_catalog_v1", INITIAL_LMS_COURSES);
   const [lessons, setLessons] = usePersistentState("hrd_lms_lessons_v1", INITIAL_LMS_LESSONS);
   const [materials, setMaterials] = usePersistentState("hrd_lms_materials_v1", INITIAL_LMS_MATERIALS);
   const [questions, setQuestions] = usePersistentState("hrd_lms_questions_v1", INITIAL_QUESTION_BANK);
@@ -179,10 +180,19 @@ export function LmsWorkspace() {
       ];
     });
 
-    // 3. Issue Certificate if passed
+    // 3. Issue Certificate if passed & sync to Training History
     if (passed) {
+      lmsService.syncCompletionToTrainingHistory({
+        employeeCode: currentUser?.employeeCode || "EMP-1002",
+        employeeName: currentUser?.name || "สมชาย ประเสริฐ",
+        department: currentUser?.department || "Digital Marketing",
+        courseTitle: assessment.courseTitle,
+        score,
+        passed,
+      });
+
       const newCertId = `CRT-${Date.now()}`;
-      const newCertCode = `CERT-2569-${String(490 + certificates.length)}`;
+      const newCertCode = lmsService.buildCertificateCode(certificates.length);
       setCertificates((prev) => [
         {
           id: newCertId,
@@ -222,9 +232,18 @@ export function LmsWorkspace() {
       )
     );
 
+    lmsService.syncCompletionToTrainingHistory({
+      employeeCode: currentUser?.employeeCode || "EMP-1002",
+      employeeName: currentUser?.name || "สมชาย ประเสริฐ",
+      department: currentUser?.department || "Digital Marketing",
+      courseTitle,
+      score,
+      passed: true,
+    });
+
     // Issue certificate
     const newCertId = `CRT-${Date.now()}`;
-    const newCertCode = `CERT-2569-${String(490 + certificates.length)}`;
+    const newCertCode = lmsService.buildCertificateCode(certificates.length);
     setCertificates((prev) => [
       {
         id: newCertId,

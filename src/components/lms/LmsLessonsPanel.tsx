@@ -696,7 +696,23 @@ export function LmsLessonsPanel({
                   size="sm"
                   variant="outline"
                   leftIcon={<Download className="h-3.5 w-3.5" />}
-                  onClick={() => onNotify(`กำลังดาวน์โหลดเอกสาร "${previewItem.attachmentName}"`)}
+                  onClick={() => {
+                    const content = [
+                      `เอกสารประกอบบทเรียน: ${previewItem.title}`,
+                      `หมวดบทเรียน: ${previewItem.moduleTitle}`,
+                      `ไฟล์แนบ: ${previewItem.attachmentName}`,
+                      `---`,
+                      previewItem.description || "เอกสารประกอบการเรียนจากระบบ HRD LMS",
+                    ].join("\n");
+                    const blob = new Blob(["\uFEFF" + content], { type: "text/plain;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = previewItem.attachmentName || `${previewItem.code}-material.txt`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    onNotify(`ดาวน์โหลดเอกสาร "${previewItem.attachmentName}" เรียบร้อยแล้ว`);
+                  }}
                 >
                   ดาวน์โหลด
                 </Button>

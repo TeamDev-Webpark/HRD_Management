@@ -3,15 +3,12 @@
 import { useMemo, useState } from "react";
 import { Card, CardContent, InfoHint, Tooltip } from "@/components/ui";
 import {
-  MONTHLY_TRAINING_BARS,
-  PERFORMANCE_DONUT_SLICES,
-  QUARTERLY_TRAINING_BARS,
-} from "@/data/mock/dashboardCharts";
-import {
   IDP_PROGRESS_DATA,
   PERFORMANCE_OVERVIEW_DATA,
   SKILL_GAP_ITEMS,
 } from "@/data/mock/dashboardOverview";
+import { dashboardService } from "@/services/dashboardService";
+import { useHydrated } from "@/hooks/useHydrated";
 
 interface DashboardChartsRowProps {
   totalHours: number;
@@ -55,42 +52,21 @@ export function DashboardChartsRow({
   period,
   scale,
 }: DashboardChartsRowProps) {
+  const hydrated = useHydrated();
   const [range, setRange] = useState<"monthly" | "quarterly">("monthly");
   const [hoveredGrade, setHoveredGrade] = useState<string | null>(null);
 
-  // Dynamically scale bar data & target according to active Branch + Department filter
-  const { barData, maxTotal, targetValue, yTicks } = useMemo(() => {
-    const raw = range === "monthly" ? MONTHLY_TRAINING_BARS : QUARTERLY_TRAINING_BARS;
-    const scaled = raw.map((point) => ({
-      label: point.label,
-      classroomHours: Math.max(20, Math.round(point.classroomHours * scale)),
-      lmsHours: Math.max(15, Math.round(point.lmsHours * scale)),
-    }));
-
-    const baseMax = range === "monthly" ? 3000 : 5600;
-    const baseTarget = range === "monthly" ? 2400 : 4500;
-    const scaledMax = Math.max(200, Math.round((baseMax * scale) / 50) * 50);
-    const scaledTarget = Math.max(150, Math.round((baseTarget * scale) / 50) * 50);
-    const ticks = [scaledMax, Math.round(scaledMax * 0.66), Math.round(scaledMax * 0.33)];
-
-    return {
-      barData: scaled,
-      maxTotal: scaledMax,
-      targetValue: scaledTarget,
-      yTicks: ticks,
-    };
-  }, [range, scale]);
+  // Dynamically compute bar data & performance donut from live repositories + active filter scale
+  const { barData, maxTotal, targetValue, yTicks } = useMemo(
+    () => dashboardService.computeTrainingBars(range, scale, hydrated),
+    [range, scale, hydrated]
+  );
 
   const targetPctFromBottom = Math.round((targetValue / maxTotal) * 100);
 
-  // Dynamically scale Performance Donut counts
   const scaledDonutSlices = useMemo(
-    () =>
-      PERFORMANCE_DONUT_SLICES.map((slice) => ({
-        ...slice,
-        count: Math.max(1, Math.round(slice.count * scale)),
-      })),
-    [scale]
+    () => dashboardService.computePerformanceDonut(scale, hydrated),
+    [scale, hydrated]
   );
 
   const totalEvaluated = useMemo(

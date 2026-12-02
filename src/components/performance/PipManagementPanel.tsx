@@ -55,6 +55,8 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
   const [empCode, setEmpCode] = useState("EMP-1135");
   const [empName, setEmpName] = useState("กิตติศักดิ์ วงศ์สุวรรณ");
   const [department, setDepartment] = useState("ฝ่ายปฏิบัติการและบริการ");
+  const [managerName, setManagerName] = useState("พิมพ์ชนก วัฒนากูล");
+  const [periodLabel, setPeriodLabel] = useState("");
   const [durationDays, setDurationDays] = useState("90");
   const [progressPct, setProgressPct] = useState("30");
   const [focusArea, setFocusArea] = useState("");
@@ -77,6 +79,8 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
     setEmpCode(defaultEmp.employeeCode);
     setEmpName(defaultEmp.name);
     setDepartment(defaultEmp.department);
+    setManagerName(defaultEmp.managerName || "พิมพ์ชนก วัฒนากูล");
+    setPeriodLabel(`เริ่ม ${formatCurrentThaiDate()} (90 วัน)`);
     setDurationDays("90");
     setProgressPct("0");
     setFocusArea("");
@@ -89,6 +93,8 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
     setEmpCode(item.employeeCode);
     setEmpName(item.employeeName);
     setDepartment(item.department);
+    setManagerName(item.managerName);
+    setPeriodLabel(item.periodLabel);
     setDurationDays(String(item.durationDays));
     setProgressPct(String(item.progressPct));
     setFocusArea(item.focusArea);
@@ -281,11 +287,18 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
                   {empName.slice(0, 2)}
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+                  <div className="text-sm font-bold text-[#0F172A] flex flex-wrap items-center gap-2">
                     <span>{empName}</span>
                     <span className="text-xs font-normal text-[#64748B]">({empCode})</span>
                   </div>
-                  <div className="text-xs text-[#64748B]">{department}</div>
+                  <div className="text-xs text-[#64748B]">
+                    {department} • ผู้ติดตาม: {managerName}
+                  </div>
+                  {periodLabel && (
+                    <div className="mt-0.5 text-[11px] font-medium text-[#2563EB]">
+                      ระยะเวลาแผน: {periodLabel}
+                    </div>
+                  )}
                 </div>
               </div>
               <Badge variant={status === "passed" ? "success" : status === "extended" ? "danger" : "warning"}>
@@ -293,9 +306,10 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
               </Badge>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <Select
                 label="เลือกพนักงานที่เข้าแผน PIP"
+                required
                 searchable
                 searchPlaceholder="ค้นหาชื่อ หรือรหัส..."
                 value={empCode}
@@ -305,6 +319,7 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
                     setEmpCode(emp.employeeCode);
                     setEmpName(emp.name);
                     setDepartment(emp.department);
+                    setManagerName(emp.managerName || "พิมพ์ชนก วัฒนากูล");
                   }
                 }}
                 options={HRM_EMPLOYEES_REF.map((e) => ({
@@ -313,35 +328,31 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
                 }))}
               />
               <Input
-                label="แผนกสังกัด (ดึงอัตโนมัติ)"
+                label="แผนกสังกัด (อ้างอิง HRM)"
                 value={department}
                 disabled
-                helperText="อ้างอิงตามฝ่ายงานของพนักงาน"
               />
             </div>
           )}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Select
               label="ระยะเวลา PIP"
               value={durationDays}
               onChange={setDurationDays}
               options={[
+                { value: "30", label: "30 วัน" },
                 { value: "60", label: "60 วัน" },
                 { value: "90", label: "90 วัน" },
               ]}
             />
-            <Input
-              label="ความคืบหน้า (%)"
-              type="number"
-              min={0}
-              max={100}
-              value={progressPct}
-              onChange={(e) => setProgressPct(e.target.value)}
-            />
             <Select
               label="สถานะ"
               value={status}
-              onChange={(v) => setStatus(v as PipStatus)}
+              onChange={(v) => {
+                const next = v as PipStatus;
+                setStatus(next);
+                if (next === "passed") setProgressPct("100");
+              }}
               options={[
                 { value: "active", label: "กำลังติดตามผล" },
                 { value: "passed", label: "ผ่านเกณฑ์ PIP" },
@@ -349,11 +360,58 @@ export function PipManagementPanel({ items, onChange, onNotify }: PipManagementP
               ]}
             />
           </div>
+
+          <div className="space-y-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC]/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#1E293B]">ความคืบหน้าการปรับปรุงผลงาน</span>
+              <div className="flex flex-wrap gap-1.5">
+                {[0, 25, 50, 75, 100].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => setProgressPct(String(pct))}
+                    className={`cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                      Number(progressPct) === pct
+                        ? "bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]"
+                        : "bg-white text-[#64748B] ring-1 ring-[#E2E8F0] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.min(100, Math.max(0, Number(progressPct) || 0))}
+                onChange={(e) => setProgressPct(e.target.value)}
+                aria-label="ความคืบหน้า (%)"
+                className="h-2 flex-1 cursor-pointer accent-[#2563EB]"
+              />
+              <div className="w-20 shrink-0">
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={progressPct}
+                  onChange={(e) => setProgressPct(e.target.value)}
+                  aria-label="ความคืบหน้า (%)"
+                />
+              </div>
+            </div>
+          </div>
+
           <Input
             label="เป้าหมายที่ต้องปรับปรุงให้ชัดเจน"
+            required
             placeholder="ระบุตัวชี้วัดและเกณฑ์ที่ต้องทำให้ได้ภายในกรอบเวลา"
             value={focusArea}
             onChange={(e) => setFocusArea(e.target.value)}
+            onClear={() => setFocusArea("")}
           />
         </div>
       </Modal>

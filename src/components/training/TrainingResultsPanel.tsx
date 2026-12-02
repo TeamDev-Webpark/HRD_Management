@@ -292,7 +292,7 @@ export function TrainingResultsPanel({ items, onChange, onNotify }: TrainingResu
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <Input
               label="คะแนน Pre-test (%)"
               type="number"
@@ -307,7 +307,13 @@ export function TrainingResultsPanel({ items, onChange, onNotify }: TrainingResu
               min={0}
               max={100}
               value={postScore}
-              onChange={(e) => setPostScore(e.target.value)}
+              onChange={(e) => {
+                setPostScore(e.target.value);
+                const val = Number(e.target.value);
+                if (!Number.isNaN(val)) {
+                  setResultStatus(val >= 80 ? "passed" : "failed");
+                }
+              }}
             />
             <Input
               label="ความพึงพอใจ (เต็ม 5)"
@@ -319,16 +325,46 @@ export function TrainingResultsPanel({ items, onChange, onNotify }: TrainingResu
               onChange={(e) => setSatisfaction(e.target.value)}
             />
           </div>
-          <Select
-            label="สรุปผลการอบรม"
-            value={resultStatus}
-            onChange={(v) => setResultStatus(v as TrainingResultStatus)}
-            options={[
-              { value: "passed", label: "ผ่านการอบรม (ออกใบรับรองอัตโนมัติ)" },
-              { value: "failed", label: "ไม่ผ่านเกณฑ์" },
-              { value: "in-review", label: "รอสรุปผล" },
-            ]}
-          />
+          <div className="flex items-center justify-between rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
+            <span className="text-[#64748B]">พัฒนาการคะแนน (Post − Pre):</span>
+            <strong
+              className={`tabular-nums ${
+                (Number(postScore) || 0) - (Number(preScore) || 0) >= 0
+                  ? "text-emerald-700"
+                  : "text-[#DC2626]"
+              }`}
+            >
+              {(Number(postScore) || 0) - (Number(preScore) || 0) >= 0 ? "+" : ""}
+              {(Number(postScore) || 0) - (Number(preScore) || 0)}%
+            </strong>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[13.5px] font-semibold text-[#334155] block">
+              สรุปผลการอบรม
+            </label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {(
+                [
+                  { value: "passed", label: "ผ่านการอบรม" },
+                  { value: "failed", label: "ไม่ผ่านเกณฑ์" },
+                  { value: "in-review", label: "รอสรุปผล" },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.value}
+                  type="button"
+                  onClick={() => setResultStatus(st.value)}
+                  className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                    resultStatus === st.value
+                      ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] ring-2 ring-[#2563EB]/15"
+                      : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </Modal>
     </div>

@@ -9,7 +9,6 @@ import {
   Input,
   Modal,
   SearchBar,
-  Select,
   Table,
   TableBody,
   TableCell,
@@ -46,6 +45,8 @@ export function CalibrationRatingPanel({
   const [editing, setEditing] = useState<CalibrationItem | null>(null);
   const [draftGrade, setDraftGrade] = useState<FinalGrade>("B+");
   const [draftNote, setDraftNote] = useState("");
+  const [lockOnSave, setLockOnSave] = useState(false);
+  const [noteError, setNoteError] = useState("");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -72,10 +73,17 @@ export function CalibrationRatingPanel({
     setEditing(item);
     setDraftGrade(item.finalGrade);
     setDraftNote(item.calibrationNote);
+    setLockOnSave(item.locked);
+    setNoteError("");
   };
 
   const handleSaveCalibration = () => {
     if (!editing) return;
+    const isOverriding = draftGrade !== editing.suggestedGrade;
+    if (isOverriding && !draftNote.trim()) {
+      setNoteError("กรุณาระบุเหตุผลประกอบการพิจารณาเมื่อปรับเกรดต่างจากเกรดแนะนำ");
+      return;
+    }
     onChange(
       items.map((item) =>
         item.id === editing.id
@@ -83,11 +91,14 @@ export function CalibrationRatingPanel({
               ...item,
               finalGrade: draftGrade,
               calibrationNote: draftNote.trim() || item.calibrationNote,
+              locked: lockOnSave,
             }
           : item
       )
     );
-    onNotify(`ปรับเกรดสุทธิของ "${editing.employeeName}" เป็นเกรด ${draftGrade} แล้ว`);
+    onNotify(
+      `บันทึกเกรดสุทธิของ "${editing.employeeName}" เป็นเกรด ${draftGrade}${lockOnSave ? " (ล็อกเกรดแล้ว)" : ""} แล้ว`
+    );
     setEditing(null);
   };
 
@@ -237,36 +248,119 @@ export function CalibrationRatingPanel({
       <Modal
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
+        size="lg"
         title={`ปรับเกรด Calibration — ${editing?.employeeName ?? ""}`}
-        description={editing ? `คะแนนรวมดิบ ${editing.rawTotal.toFixed(2)} (เกรดแนะนำ: ${editing.suggestedGrade})` : undefined}
+        description={
+          editing
+            ? `${editing.employeeCode} • ${editing.position} (${editing.department})`
+            : undefined
+        }
         footer={
           <>
             <Button variant="outline" onClick={() => setEditing(null)}>
               ยกเลิก
             </Button>
-            <Button onClick={handleSaveCalibration}>บันทึกเกรดสุทธิ</Button>
+            <Button onClick={handleSaveCalibration}>
+              {lockOnSave ? "บันทึกและล็อกเกรดสุทธิ" : "บันทึกเกรดสุทธิ"}
+            </Button>
           </>
         }
       >
-        <div className="space-y-4">
-          <Select
-            label="เลือกเกรดสุทธิหลัง Calibration"
-            value={draftGrade}
-            onChange={(v) => setDraftGrade(v as FinalGrade)}
-            options={[
-              { value: "A", label: "เกรด A — ผลงานยอดเยี่ยม (Outstanding)" },
-              { value: "B+", label: "เกรด B+ — สูงกว่าเป้าหมาย (Exceeds)" },
-              { value: "B", label: "เกรด B — บรรลุเป้าหมาย (Meets)" },
-              { value: "C", label: "เกรด C — ควรพัฒนาเพิ่ม (Needs Improvement)" },
-              { value: "PIP", label: "เกรด PIP — เข้าแผนปรับปรุงผลงาน" },
-            ]}
-          />
-          <Input
-            label="เหตุผลประกอบการพิจารณาของคณะกรรมการ"
-            value={draftNote}
-            onChange={(e) => setDraftNote(e.target.value)}
-          />
-        </div>
+        {editing && (
+          <div className="space-y-4">
+            {/* สรุปคะแนนประกอบการพิจารณา */}
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3">
+                <p className="text-[11px] font-medium text-[#64748B]">คะแนน KPI</p>
+                <p className="mt-1 text-lg font-bold text-[#1E293B] tabular-nums">
+                  {editing.kpiScore.toFixed(2)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3">
+                <p className="text-[11px] font-medium text-[#64748B]">คะแนน Competency</p>
+                <p className="mt-1 text-lg font-bold text-[#1E293B] tabular-nums">
+                  {editing.compScore.toFixed(2)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF6FF]/60 p-3">
+                <p className="text-[11px] font-medium text-[#2563EB]">รวมดิบ / เกรดแนะนำ</p>
+                <p className="mt-1 text-lg font-bold text-[#2563EB] tabular-nums">
+                  {editing.rawTotal.toFixed(2)}{" "}
+                  <span className="text-sm font-semibold">({editing.suggestedGrade})</span>
+                </p>
+              </div>
+            </div>
+
+            {/* เลือกเกรดแบบปุ่มกดชัดเจน */}
+            <div className="space-y-2">
+              <label className="text-[13.5px] font-semibold text-[#334155] block">
+                เลือกเกรดสุทธิหลัง Calibration <span className="text-[#DC2626]">*</span>
+              </label>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {(
+                  [
+                    { grade: "A", sub: "ยอดเยี่ยม" },
+                    { grade: "B+", sub: "สูงกว่าเป้า" },
+                    { grade: "B", sub: "ตามเป้า" },
+                    { grade: "C", sub: "ควรพัฒนา" },
+                    { grade: "PIP", sub: "เข้าแผน PIP" },
+                  ] as const
+                ).map((g) => {
+                  const selected = draftGrade === g.grade;
+                  return (
+                    <button
+                      key={g.grade}
+                      type="button"
+                      onClick={() => {
+                        setDraftGrade(g.grade);
+                        setNoteError("");
+                      }}
+                      className={`cursor-pointer rounded-xl border px-3 py-2.5 text-center transition-all ${
+                        selected
+                          ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] ring-2 ring-[#2563EB]/15"
+                          : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
+                      }`}
+                    >
+                      <div className="text-sm font-bold">{g.grade}</div>
+                      <div className="text-[11px] text-[#64748B]">{g.sub}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              {draftGrade !== editing.suggestedGrade && (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                  กำลังปรับเกรดต่างจากเกรดแนะนำ ({editing.suggestedGrade} → {draftGrade}) กรุณาระบุเหตุผลประกอบการพิจารณา
+                </p>
+              )}
+            </div>
+
+            <Input
+              label="เหตุผลประกอบการพิจารณาของคณะกรรมการ"
+              required={draftGrade !== editing.suggestedGrade}
+              placeholder="ระบุผลงานเด่นหรือเหตุผลการปรับเกรด..."
+              value={draftNote}
+              error={noteError}
+              onClear={() => {
+                setDraftNote("");
+                setNoteError("");
+              }}
+              onChange={(e) => {
+                setDraftNote(e.target.value);
+                if (noteError) setNoteError("");
+              }}
+            />
+
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-medium text-[#334155]">
+              <input
+                type="checkbox"
+                checked={lockOnSave}
+                onChange={(e) => setLockOnSave(e.target.checked)}
+                className="h-4 w-4 rounded border-[#CBD5E1] accent-[#2563EB]"
+              />
+              <span>ยืนยันล็อกเกรดสุทธิทันทีหลังบันทึก (ส่งต่อระบบเงินเดือน/โบนัส)</span>
+            </label>
+          </div>
+        )}
       </Modal>
     </div>
   );

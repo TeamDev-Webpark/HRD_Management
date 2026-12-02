@@ -349,9 +349,10 @@ export function TrainingNeedsPanel({ items, onChange, onNotify }: TrainingNeedsP
             placeholder="เช่น AI Workflow Automation for Operations"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
+            onClear={() => setTopic("")}
             required
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Select
               label="หมวดหมู่หลักสูตร"
               value={category}
@@ -365,7 +366,7 @@ export function TrainingNeedsPanel({ items, onChange, onNotify }: TrainingNeedsP
               options={TRAINING_DEPARTMENT_OPTIONS.filter((o) => o.value !== "all")}
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Input
               label="จำนวนผู้เรียน (คน)"
               type="number"
@@ -380,16 +381,33 @@ export function TrainingNeedsPanel({ items, onChange, onNotify }: TrainingNeedsP
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
             />
-            <Select
-              label="ระดับความเร่งด่วน"
-              value={priority}
-              onChange={(v) => setPriority(v as PriorityLevel)}
-              options={[
-                { value: "high", label: "เร่งด่วน" },
-                { value: "medium", label: "ปานกลาง" },
-                { value: "low", label: "ทั่วไป" },
-              ]}
-            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[13.5px] font-semibold text-[#334155] block">
+              ระดับความเร่งด่วน
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { value: "high", label: "เร่งด่วน" },
+                  { value: "medium", label: "ปานกลาง" },
+                  { value: "low", label: "ทั่วไป" },
+                ] as const
+              ).map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => setPriority(p.value)}
+                  className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                    priority === p.value
+                      ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] ring-2 ring-[#2563EB]/15"
+                      : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </Modal>

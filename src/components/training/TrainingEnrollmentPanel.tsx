@@ -312,7 +312,8 @@ export function TrainingEnrollmentPanel({
       >
         <div className="space-y-4">
           <Select
-            label="เลือกพนักงานที่ต้องการลงทะเบียน (Employee)"
+            label="เลือกพนักงานที่ต้องการลงทะเบียน (HRM)"
+            required
             searchable
             searchPlaceholder="ค้นหาชื่อ หรือรหัส..."
             value={empCode}
@@ -330,20 +331,19 @@ export function TrainingEnrollmentPanel({
               label: `${e.name} (${e.employeeCode}) — ${e.position}`,
             }))}
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="แผนก (ดึงอัตโนมัติ)"
-              value={department}
-              disabled
-            />
-            <Input
-              label="ตำแหน่ง (ดึงอัตโนมัติ)"
-              value={position}
-              disabled
-            />
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] p-3 text-xs">
+            <div>
+              <span className="text-[#64748B]">ตำแหน่ง: </span>
+              <span className="font-semibold text-[#1E293B]">{position}</span>
+            </div>
+            <div>
+              <span className="text-[#64748B]">แผนก: </span>
+              <span className="font-semibold text-[#1E293B]">{department}</span>
+            </div>
           </div>
           <Select
             label="เลือกรุ่นฝึกอบรม"
+            required
             value={sessionId}
             onChange={setSessionId}
             options={sessions.map((s) => ({

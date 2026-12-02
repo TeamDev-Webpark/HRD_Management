@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
@@ -27,9 +27,10 @@ import {
   type UserRoleMappingItem,
 } from "@/data/mock/rbacData";
 import { RolesListPanel } from "./RolesListPanel";
-import { PermissionMatrixPanel } from "./PermissionMatrixPanel";
 import { UserRoleMappingPanel } from "./UserRoleMappingPanel";
 import { RbacAuditLogPanel } from "./RbacAuditLogPanel";
+import { hrmService } from "@/services/hrmService";
+import { useHydrated } from "@/hooks/useHydrated";
 
 type RbacTabKey = "roles" | "users" | "audit";
 const VALID_TABS: RbacTabKey[] = ["roles", "users", "audit"];
@@ -54,6 +55,7 @@ const TAB_META: Record<RbacTabKey, { title: string; subtitle: string; hint: stri
 };
 
 export function RbacWorkspace() {
+  const hydrated = useHydrated();
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
   const normalizedTab = rawTab === "matrix" ? "roles" : rawTab;
@@ -61,14 +63,6 @@ export function RbacWorkspace() {
     normalizedTab && VALID_TABS.includes(normalizedTab as RbacTabKey)
       ? (normalizedTab as RbacTabKey)
       : "roles";
-  const [roleView, setRoleView] = useState<"roles" | "matrix">(
-    rawTab === "matrix" ? "matrix" : "roles"
-  );
-
-  useEffect(() => {
-    if (rawTab === "matrix") setRoleView("matrix");
-    else if (rawTab === "roles") setRoleView("roles");
-  }, [rawTab]);
 
   const [roles, setRoles] = usePersistentState<RoleDefinition[]>("hrd_rbac_roles_v1", INITIAL_ROLES);
   const [users, setUsers] = usePersistentState<UserRoleMappingItem[]>(
@@ -339,7 +333,10 @@ export function RbacWorkspace() {
   const kpiCards = useMemo(() => {
     const activeRolesCount = roles.filter((r) => r.active).length;
     const customRolesCount = roles.filter((r) => !r.isSystem).length;
-    const totalMappedUsers = roles.reduce((a, r) => a + r.usersCount, 0);
+    const totalMappedUsers = Math.max(
+      roles.reduce((a, r) => a + r.usersCount, 0),
+      hrmService.getTotalHeadcount(hydrated)
+    );
     return [
       {
         label: "บทบาททั้งหมดในระบบ",
@@ -370,7 +367,7 @@ export function RbacWorkspace() {
         color: "bg-[#FEF3C7] text-[#D97706]",
       },
     ];
-  }, [roles, logs, activeTab]);
+  }, [roles, logs, activeTab, users.length, hydrated]);
 
   const meta = TAB_META[activeTab];
 
@@ -420,50 +417,14 @@ export function RbacWorkspace() {
 
       <Card className="p-6">
         {activeTab === "roles" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-[#EEF2F6] pb-3.5">
-              <div className="flex w-full rounded-xl bg-[#F4F6FA] p-1 sm:inline-flex sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setRoleView("roles")}
-                  className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
-                    roleView === "roles"
-                      ? "bg-white text-[#1E293B] shadow-xs"
-                      : "text-[#64748B] hover:text-[#1E293B]"
-                  }`}
-                >
-                  รายการบทบาท (Roles)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRoleView("matrix")}
-                  className={`flex-1 cursor-pointer rounded-lg px-3.5 py-1.5 text-center text-xs font-semibold transition-all sm:flex-initial ${
-                    roleView === "matrix"
-                      ? "bg-white text-[#1E293B] shadow-xs"
-                      : "text-[#64748B] hover:text-[#1E293B]"
-                  }`}
-                >
-                  ตารางสิทธิ์ 6 Actions
-                </button>
-              </div>
-            </div>
-
-            {roleView === "roles" ? (
-              <RolesListPanel
-                roles={roles}
-                onCreateRole={handleCreateRole}
-                onUpdateRole={handleUpdateRole}
-                onCopyRole={handleCopyRole}
-                onToggleRole={handleToggleRole}
-                onDeleteRole={handleDeleteRole}
-              />
-            ) : (
-              <PermissionMatrixPanel
-                roles={roles}
-                onSavePermissions={handleSavePermissions}
-              />
-            )}
-          </div>
+          <RolesListPanel
+            roles={roles}
+            onCreateRole={handleCreateRole}
+            onUpdateRole={handleUpdateRole}
+            onCopyRole={handleCopyRole}
+            onToggleRole={handleToggleRole}
+            onDeleteRole={handleDeleteRole}
+          />
         )}
         {activeTab === "users" && (
           <UserRoleMappingPanel

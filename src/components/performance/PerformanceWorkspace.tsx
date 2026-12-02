@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePersistentState } from "@/utils/usePersistentState";
+import { pmsService } from "@/services/pmsService";
+import { usePermission } from "@/hooks/usePermission";
 import {
   AlertTriangle,
   Award,
@@ -115,6 +117,7 @@ const PMS_TABS: {
 ];
 
 export function PerformanceWorkspace() {
+  const { canApprove } = usePermission("m02");
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") as PmsTabKey | null;
   const activeMeta = PMS_TABS.find((t) => t.key === tabParam) ?? PMS_TABS[0];
@@ -587,23 +590,46 @@ export function PerformanceWorkspace() {
             />
           )}
           {activeTab === "goals" && (
-            <GoalSettingPanel items={goals} onChange={setGoals} onNotify={showToast} />
+            <GoalSettingPanel
+              items={goals}
+              onChange={(nextGoals) => {
+                if (cycles.length > 0 && cycles.every((c) => pmsService.isCycleLocked(c))) {
+                  showToast("รอบประเมินผลทั้งหมดถูกปิดแล้ว ไม่สามารถแก้ไขเป้าหมายได้");
+                  return;
+                }
+                setGoals(nextGoals);
+              }}
+              onNotify={showToast}
+            />
           )}
           {activeTab === "checkins" && (
-            <ProgressCheckinPanel items={checkins} onChange={setCheckins} onNotify={showToast} />
+            <ProgressCheckinPanel
+              items={checkins}
+              onChange={(nextCheckins) => {
+                if (cycles.length > 0 && cycles.every((c) => pmsService.isCycleLocked(c))) {
+                  showToast("รอบประเมินผลทั้งหมดถูกปิดแล้ว ไม่สามารถแก้ไขการติดตามความคืบหน้าได้");
+                  return;
+                }
+                setCheckins(nextCheckins);
+              }}
+              onNotify={showToast}
+            />
           )}
           {activeTab === "reviews" && (
             <SelfManagerReviewPanel
               items={reviews}
               onChange={(nextReviews) => {
+                if (cycles.length > 0 && cycles.every((c) => pmsService.isCycleLocked(c))) {
+                  showToast("รอบประเมินผลทั้งหมดถูกปิดแล้ว ไม่สามารถแก้ไขผลประเมินได้");
+                  return;
+                }
                 setReviews(nextReviews);
                 setCalibrations((prevCal) => {
                   let updated = [...prevCal];
                   nextReviews.forEach((rev) => {
                     if (rev.status !== "submitted" || rev.managerScore == null) return;
                     const score = rev.managerScore;
-                    const grade: "A" | "B+" | "B" | "C" | "PIP" =
-                      score >= 4.5 ? "A" : score >= 3.75 ? "B+" : score >= 3.0 ? "B" : score >= 2.0 ? "C" : "PIP";
+                    const grade = pmsService.resolveGrade(score);
                     const idx = updated.findIndex((c) => c.employeeCode === rev.employeeCode);
                     if (idx >= 0) {
                       if (!updated[idx].locked) {
@@ -643,14 +669,36 @@ export function PerformanceWorkspace() {
           {activeTab === "feedback360" && (
             <Feedback360Panel
               items={feedback360}
-              onChange={setFeedback360}
+              onChange={(next360) => {
+                if (cycles.length > 0 && cycles.every((c) => pmsService.isCycleLocked(c))) {
+                  showToast("รอบประเมินผลทั้งหมดถูกปิดแล้ว ไม่สามารถแก้ไขแบบประเมิน 360° ได้");
+                  return;
+                }
+                setFeedback360(next360);
+              }}
               onNotify={showToast}
             />
           )}
           {activeTab === "calibration" && (
             <CalibrationRatingPanel
               items={calibrations}
-              onChange={setCalibrations}
+              onChange={(nextCalibrations) => {
+                if (!canApprove) {
+                  showToast("คุณไม่มีสิทธิ์ปรับเกรด Calibration (ต้องมีสิทธิ์ Approve)");
+                  return;
+                }
+                setCalibrations(nextCalibrations);
+                const pipSync = pmsService.syncPipFromCalibration(
+                  nextCalibrations,
+                  pipRecords
+                );
+                if (pipSync.addedCount > 0) {
+                  setPipRecords(pipSync.nextPipRecords);
+                  showToast(
+                    `สร้างแผนติดตาม PIP อัตโนมัติ ${pipSync.addedCount} รายการจากผล Calibration`
+                  );
+                }
+              }}
               onNotify={showToast}
             />
           )}

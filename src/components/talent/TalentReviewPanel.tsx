@@ -127,6 +127,7 @@ export function TalentReviewPanel({
   // View Detail & Delete Modals
   const [viewTarget, setViewTarget] = useState<TalentReviewItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TalentReviewItem | null>(null);
+  const [showOptionalDetails, setShowOptionalDetails] = useState(false);
 
   const cycleFilterOptions = useMemo(() => {
     const cycles = Array.from(new Set(items.map((i) => i.reviewCycle)));
@@ -562,40 +563,54 @@ export function TalentReviewPanel({
               </div>
             </div>
 
-            {/* Action Owner, Quarter & Committee */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Input
-                label="ผู้รับผิดชอบดำเนินการ (Action Owner)"
-                value={formActionOwner}
-                onChange={(e) => setFormActionOwner(e.target.value)}
-                placeholder="เช่น HRBP & VP Engineering"
-              />
-              <Select
-                label="กรอบเวลาดำเนินการ"
-                value={formTargetQuarter}
-                onChange={setFormTargetQuarter}
-                options={QUARTER_OPTIONS}
-              />
-              <Input
-                label="คณะกรรมการ / ประธานผู้ลงมติ"
-                value={formDecidedBy}
-                onChange={(e) => setFormDecidedBy(e.target.value)}
-              />
-            </div>
-
-            {/* Committee Note */}
+            {/* Committee Note (Required) */}
             <div className="space-y-1.5">
               <label className="block font-semibold text-[#334155]">
                 บันทึกความเห็นและมติคณะกรรมการ (Committee Resolution Note){" "}
                 <span className="text-[#DC2626]">*</span>
               </label>
               <textarea
-                rows={3}
+                rows={2}
                 value={formCommitteeNote}
                 onChange={(e) => setFormCommitteeNote(e.target.value)}
                 placeholder="ระบุเหตุผลประกอบการอนุมัติ เงื่อนไขเพิ่มเติม หรือสิ่งที่ต้องติดตามในรอบถัดไป..."
                 className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
               />
+            </div>
+
+            {/* Progressive Disclosure: Action Owner, Quarter & Committee */}
+            <div className="rounded-xl border border-[#E2E8F0] bg-white">
+              <button
+                type="button"
+                onClick={() => setShowOptionalDetails((prev) => !prev)}
+                className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+              >
+                <span>รายละเอียดผู้รับผิดชอบและรอบติดตาม (Owner / Quarter / ประธาน)</span>
+                <span className="text-[#2563EB]">
+                  {showOptionalDetails ? "ซ่อน" : "+ แสดงเพิ่มเติม"}
+                </span>
+              </button>
+              {showOptionalDetails && (
+                <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] p-3.5 sm:grid-cols-3">
+                  <Input
+                    label="ผู้รับผิดชอบแผน (Action Owner)"
+                    value={formActionOwner}
+                    onChange={(e) => setFormActionOwner(e.target.value)}
+                    placeholder="เช่น HRBP & VP Engineering"
+                  />
+                  <Select
+                    label="กรอบเวลาดำเนินการ"
+                    value={formTargetQuarter}
+                    onChange={setFormTargetQuarter}
+                    options={QUARTER_OPTIONS}
+                  />
+                  <Input
+                    label="คณะกรรมการ / ประธานผู้ลงมติ"
+                    value={formDecidedBy}
+                    onChange={(e) => setFormDecidedBy(e.target.value)}
+                  />
+                </div>
+              )}
             </div>
           </div>
         )}

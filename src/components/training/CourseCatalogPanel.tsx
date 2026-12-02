@@ -22,9 +22,20 @@ import {
 } from "@/components/ui";
 import {
   COURSE_TYPE_OPTIONS,
+  INITIAL_ANNUAL_PLAN,
   TRAINING_CATEGORY_OPTIONS,
+  type AnnualPlanItem,
   type CourseCatalogItem,
 } from "@/data/mock/trainingPlanning";
+import {
+  INITIAL_TRAINING_RESULTS,
+  INITIAL_TRAINING_SESSIONS,
+  type TrainingResultItem,
+  type TrainingSessionItem,
+} from "@/data/mock/trainingOperations";
+import { readRepoValue } from "@/repositories/localStorageRepo";
+import { trainingService } from "@/services/trainingService";
+import { usePermission } from "@/hooks/usePermission";
 
 interface CourseCatalogPanelProps {
   items: CourseCatalogItem[];
@@ -45,6 +56,7 @@ const TYPE_BADGE: Record<
 };
 
 export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogPanelProps) {
+  const { canDelete } = usePermission("m03");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [courseType, setCourseType] = useState("all");
@@ -159,6 +171,20 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
+    if (!canDelete) {
+      onNotify("คุณไม่มีสิทธิ์ลบหลักสูตรในโมดูล Training");
+      setDeleteTarget(null);
+      return;
+    }
+    const sessions = readRepoValue<TrainingSessionItem[]>("hrd_trn_sessions_v1", INITIAL_TRAINING_SESSIONS);
+    const plans = readRepoValue<AnnualPlanItem[]>("hrd_trn_plans_v1", INITIAL_ANNUAL_PLAN);
+    const results = readRepoValue<TrainingResultItem[]>("hrd_trn_results_v1", INITIAL_TRAINING_RESULTS);
+    const check = trainingService.canDeleteCourse(deleteTarget.title, sessions, plans, results);
+    if (!check.allowed) {
+      onNotify(check.reason || "ไม่สามารถลบหลักสูตรนี้ได้เนื่องจากมีข้อมูลอ้างอิงอยู่");
+      setDeleteTarget(null);
+      return;
+    }
     onChange(items.filter((i) => i.id !== deleteTarget.id));
     onNotify(`ลบหลักสูตร "${deleteTarget.title}" แล้ว`);
     setDeleteTarget(null);
@@ -367,15 +393,17 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
                             <span>แก้ไข</span>
                           </button>
                         </Tooltip>
-                        <Tooltip content="ลบหลักสูตร">
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:text-[#DC2626] hover:bg-red-50 transition-all cursor-pointer shadow-2xs"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </Tooltip>
+                        {canDelete && (
+                          <Tooltip content="ลบหลักสูตร">
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(item)}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:text-[#DC2626] hover:bg-red-50 transition-all cursor-pointer shadow-2xs"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </Tooltip>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -519,9 +547,10 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Input
               label="รหัสหลักสูตร"
+              placeholder="เช่น CRS-LD-101"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               required
@@ -538,9 +567,10 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
             placeholder="เช่น Strategic Thinking for Leaders"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            onClear={() => setTitle("")}
             required
           />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Select
               label="หมวดหมู่"
               value={formCat}
@@ -548,31 +578,70 @@ export function CourseCatalogPanel({ items, onChange, onNotify }: CourseCatalogP
               options={TRAINING_CATEGORY_OPTIONS.filter((o) => o.value !== "all")}
             />
             <Input
-              label="จำนวนชั่วโมง"
-              type="number"
-              min={1}
-              value={hours}
-              onChange={(e) => setHours(e.target.value)}
-            />
-            <Input
-              label="งบประมาณ/รุ่น (บาท)"
-              type="number"
-              min={0}
-              value={cost}
-              onChange={(e) => setCost(e.target.value)}
+              label="กลุ่มเป้าหมาย"
+              placeholder="เช่น หัวหน้างาน / พนักงานทุกระดับ"
+              value={audience}
+              onChange={(e) => setAudience(e.target.value)}
             />
           </div>
-          <Input
-            label="กลุ่มเป้าหมาย"
-            placeholder="เช่น หัวหน้างาน / พนักงานทุกระดับ"
-            value={audience}
-            onChange={(e) => setAudience(e.target.value)}
-          />
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Input
+                label="จำนวนชั่วโมง"
+                type="number"
+                min={1}
+                value={hours}
+                onChange={(e) => setHours(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[3, 6, 12, 18].map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => setHours(String(h))}
+                    className={`cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                      Number(hours) === h
+                        ? "bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]"
+                        : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    {h} ชม.
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Input
+                label="งบประมาณ/รุ่น (บาท)"
+                type="number"
+                min={0}
+                value={cost}
+                onChange={(e) => setCost(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[0, 35000, 50000, 68000].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCost(String(c))}
+                    className={`cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                      Number(cost) === c
+                        ? "bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]"
+                        : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    {c === 0 ? "ไม่มีค่าใช้จ่าย" : `฿${(c / 1000).toFixed(0)}k`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
           <Input
             label="คำอธิบายโดยย่อ"
             placeholder="ระบุวัตถุประสงค์หรือเนื้อหาหลักของหลักสูตร"
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
+            onClear={() => setSummary("")}
           />
         </div>
       </Modal>

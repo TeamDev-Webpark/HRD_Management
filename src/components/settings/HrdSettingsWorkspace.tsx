@@ -31,6 +31,7 @@ import {
 import { CertificateSettingsPanel, WorkflowSettingsPanel } from "./CertificateWorkflowPanel";
 import { MasterListPanel } from "./MasterListPanel";
 import { ScoringCriteriaPanel } from "./ScoringCriteriaPanel";
+import { settingsService } from "@/services/settingsService";
 
 const TAB_ICON: Record<SettingsTabKey, React.ComponentType<{ className?: string }>> = {
   categories: FolderKanban,
@@ -216,6 +217,9 @@ export function HrdSettingsWorkspace() {
               onNotify={showToast}
               codePlaceholder="เช่น CAT-AI"
               metaPlaceholder="เช่น 12 หลักสูตร"
+              onValidateDelete={(item) =>
+                settingsService.canDeleteMasterItem("categories", item.name)
+              }
             />
           )}
 
@@ -228,6 +232,9 @@ export function HrdSettingsWorkspace() {
               onNotify={showToast}
               codePlaceholder="เช่น BOOTCAMP"
               metaPlaceholder="เช่น Onsite / Online"
+              onValidateDelete={(item) =>
+                settingsService.canDeleteMasterItem("course-types", item.name)
+              }
             />
           )}
 
@@ -272,6 +279,9 @@ export function HrdSettingsWorkspace() {
               onNotify={showToast}
               codePlaceholder="เช่น 70-ROTATE"
               metaPlaceholder="เช่น สัดส่วน 70%"
+              onValidateDelete={(item) =>
+                settingsService.canDeleteMasterItem("development-types", item.name)
+              }
             />
           )}
 

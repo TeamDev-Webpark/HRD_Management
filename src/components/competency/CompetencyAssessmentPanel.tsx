@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatCurrentThaiDate } from "@/utils/thaiDate";
+import { competencyService } from "@/services/competencyService";
 import {
   AlertCircle,
   ArrowRight,
@@ -165,6 +166,20 @@ export function CompetencyAssessmentPanel({
       )
     );
 
+    if (isIdp) {
+      competencyService.routeToIdp({
+        employeeCode: selectedAssess.employeeCode,
+        employeeName: selectedAssess.employeeName,
+        department: selectedAssess.department,
+        position: selectedAssess.position,
+        competencyName: selectedAssess.competencyName,
+        recommendedTitle:
+          updatedCourses[0] || `พัฒนาสมรรถนะ ${selectedAssess.competencyName}`,
+        currentLevel: actual,
+        targetLevel: selectedAssess.targetLevel,
+      });
+    }
+
     const idpMsg = isIdp ? " และส่งเข้าแผนพัฒนาตนเอง (IDP) เรียบร้อยแล้ว" : "";
     onNotify(`บันทึกผลประเมินสมรรถนะของ ${selectedAssess.employeeName} (Lv.${actual}) เรียบร้อยแล้ว${idpMsg}`);
     setSelectedAssess(null);
@@ -172,6 +187,18 @@ export function CompetencyAssessmentPanel({
 
   // Fast route to IDP from table row
   const handleQuickRouteIdp = (item: CompetencyAssessmentItem) => {
+    const res = competencyService.routeToIdp({
+      employeeCode: item.employeeCode,
+      employeeName: item.employeeName,
+      department: item.department,
+      position: item.position,
+      competencyName: item.competencyName,
+      recommendedTitle:
+        item.recommendedCourses?.[0] || `พัฒนาสมรรถนะ ${item.competencyName}`,
+      currentLevel: item.actualLevel ?? undefined,
+      targetLevel: item.targetLevel,
+    });
+
     onChange(
       items.map((i) =>
         i.id === item.id
@@ -182,7 +209,9 @@ export function CompetencyAssessmentPanel({
           : i
       )
     );
-    onNotify(`ส่งรายการสมรรถนะของ ${item.employeeName} เข้าแผนพัฒนาตนเอง (IDP) สำเร็จ`);
+    onNotify(
+      `ส่งรายการสมรรถนะของ ${item.employeeName} เข้าแผน ${res.idpCode} เรียบร้อยแล้ว`
+    );
   };
 
   return (
@@ -548,7 +577,7 @@ export function CompetencyAssessmentPanel({
                   <button
                     key={m.value}
                     type="button"
-                    onClick={() => setFormEvaluationMethod(m.value as any)}
+                    onClick={() => setFormEvaluationMethod(m.value as "manager" | "assessment" | "portfolio")}
                     className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
                       formEvaluationMethod === m.value
                         ? "border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#1D4ED8]"

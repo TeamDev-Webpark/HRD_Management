@@ -43,6 +43,9 @@ import { SkillGapReportPanel } from "./SkillGapReportPanel";
 import { IdpReportPanel } from "./IdpReportPanel";
 import { TalentSuccessionReportPanel } from "./TalentSuccessionReportPanel";
 import { CertificateReportPanel } from "./CertificateReportPanel";
+import { reportService } from "@/services/reportService";
+import { usePermission } from "@/hooks/usePermission";
+import { useHydrated } from "@/hooks/useHydrated";
 
 type ReportTabKey =
   | "performance"
@@ -109,6 +112,8 @@ const TAB_META: Record<ReportTabKey, { title: string; subtitle: string; hint: st
 };
 
 export function ReportsWorkspace() {
+  const hydrated = useHydrated();
+  const { canExport } = usePermission("m09");
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") as ReportTabKey | null;
   const activeTab: ReportTabKey =
@@ -146,53 +151,18 @@ export function ReportsWorkspace() {
     return [{ value: "all", label: "ทุกแผนกในองค์กร (All Departments)" }, ...depts.map((d) => ({ value: d, label: d }))];
   }, []);
 
-  // Dynamically computed Executive Summary rows (Zero Hardcoding)
-  const executiveSummaryRows = useMemo(() => {
-    const filterByDept = <T extends { department?: string }>(list: T[]) =>
-      exportDept === "all" ? list : list.filter((r) => r.department === exportDept);
+  // Single source of truth datasets shared across KPI cards, tables, and export center
+  const perfRows = useMemo(() => reportService.getPerformanceReportRows(hydrated), [hydrated]);
+  const budgetRows = useMemo(() => reportService.getBudgetReportRows(hydrated), [hydrated]);
+  const gapRows = useMemo(() => reportService.getSkillGapReportRows(hydrated), [hydrated]);
+  const idpRows = useMemo(() => reportService.getIdpReportRows(hydrated), [hydrated]);
+  const certRows = useMemo(() => reportService.getCertificateReportRows(hydrated), [hydrated]);
 
-    const perfList = filterByDept(PERF_REPORT_ROWS);
-    const totalHC = perfList.reduce((a, r) => a + r.headcount, 0);
-    const totalEval = perfList.reduce((a, r) => a + r.evaluatedCount, 0);
-    const perfRate = totalHC > 0 ? Math.round((totalEval / totalHC) * 100) : 0;
-    const avgPerfScore =
-      perfList.length > 0
-        ? (perfList.reduce((a, r) => a + r.avgScore, 0) / perfList.length).toFixed(2)
-        : "0.00";
-
-    const trainCompleted = TRAINING_REPORT_ROWS.reduce((a, r) => a + r.completed, 0);
-    const budgetList = filterByDept(TRAINING_BUDGET_ROWS);
-    const budgetAlloc = budgetList.reduce((a, r) => a + r.allocated, 0);
-    const budgetSpent = budgetList.reduce((a, r) => a + r.spent, 0);
-
-    const gapList = filterByDept(SKILL_GAP_REPORT_ROWS);
-    const totalGaps = gapList.reduce((a, r) => a + r.totalGaps, 0);
-    const closedGaps = gapList.reduce((a, r) => a + r.closedGaps, 0);
-    const gapCloseRate = totalGaps > 0 ? Math.round((closedGaps / totalGaps) * 100) : 0;
-
-    const idpList = filterByDept(IDP_REPORT_ROWS);
-    const avgIdp =
-      idpList.length > 0
-        ? Math.round(idpList.reduce((a, r) => a + r.avgProgress, 0) / idpList.length)
-        : 0;
-
-    const talentList = filterByDept(TALENT_SUCCESSION_REPORT_ROWS);
-    const keyPos = talentList.reduce((a, r) => a + r.keyPositions, 0);
-    const coveredPos = talentList.reduce((a, r) => a + r.coveredPositions, 0);
-    const coverageRate = keyPos > 0 ? Math.round((coveredPos / keyPos) * 100) : 0;
-
-    const certValid = CERTIFICATE_REPORT_ROWS.reduce((a, r) => a + r.validCount, 0);
-
-    return [
-      { key: "performance" as ReportTabKey, label: "Performance", metric: "อัตราประเมินครบถ้วน / คะแนนเฉลี่ย", value: `${perfRate}% (${avgPerfScore}/5.0)` },
-      { key: "training" as ReportTabKey, label: "Training", metric: "ผู้เรียนจบหลักสูตรรวม", value: `${trainCompleted.toLocaleString("th-TH")} คน` },
-      { key: "budget" as ReportTabKey, label: "Training Budget", metric: "งบจัดสรร / ใช้จ่ายจริง", value: `${budgetAlloc.toLocaleString("th-TH")} / ${budgetSpent.toLocaleString("th-TH")} บาท` },
-      { key: "skill-gap" as ReportTabKey, label: "Skill Gap", metric: "อัตราการปิดช่องว่างทักษะ", value: `${gapCloseRate}% (${closedGaps}/${totalGaps})` },
-      { key: "idp" as ReportTabKey, label: "IDP", metric: "ความคืบหน้าแผน IDP เฉลี่ย", value: `${avgIdp}%` },
-      { key: "talent-succession" as ReportTabKey, label: "Talent & Succession", metric: "ความครอบคลุมตำแหน่งสำคัญ", value: `${coverageRate}% (${coveredPos}/${keyPos})` },
-      { key: "certificates" as ReportTabKey, label: "Certificates", metric: "ใบรับรองที่ใช้งานได้ทั้งหมด", value: `${certValid.toLocaleString("th-TH")} ใบ` },
-    ];
-  }, [exportDept]);
+  // Dynamically computed Executive Summary rows from live module repositories
+  const executiveSummaryRows = useMemo(
+    () => reportService.getExecutiveSummaryRows(exportDept, hydrated),
+    [exportDept, hydrated]
+  );
 
   const handleToggleCustomCategory = (key: ReportTabKey) => {
     setCustomCategories((prev) =>
@@ -201,6 +171,11 @@ export function ReportsWorkspace() {
   };
 
   const handleRunExport = () => {
+    if (!canExport) {
+      setExportOpen(false);
+      notify("คุณไม่มีสิทธิ์ส่งออกรายงาน (Export) ตามสิทธิ์ RBAC ของคุณ");
+      return;
+    }
     if (exportFormat === "pdf") {
       setExportOpen(false);
       notify("เปิดหน้าต่างพิมพ์รายงานสรุปผู้บริหาร (PDF Print Preview) แล้ว");
@@ -295,10 +270,10 @@ export function ReportsWorkspace() {
 
   const kpiCards = useMemo(() => {
     if (activeTab === "skill-gap") {
-      const totalGaps = SKILL_GAP_REPORT_ROWS.reduce((a, r) => a + r.totalGaps, 0);
-      const critGaps = SKILL_GAP_REPORT_ROWS.reduce((a, r) => a + r.criticalGaps, 0);
-      const closedGaps = SKILL_GAP_REPORT_ROWS.reduce((a, r) => a + r.closedGaps, 0);
-      const closeRate = Math.round((closedGaps / totalGaps) * 100);
+      const totalGaps = gapRows.reduce((a, r) => a + r.totalGaps, 0);
+      const critGaps = gapRows.reduce((a, r) => a + r.criticalGaps, 0);
+      const closedGaps = gapRows.reduce((a, r) => a + r.closedGaps, 0);
+      const closeRate = totalGaps > 0 ? Math.round((closedGaps / totalGaps) * 100) : 0;
       return [
         {
           label: "ช่องว่างทักษะทั้งหมด",
@@ -332,14 +307,14 @@ export function ReportsWorkspace() {
     }
 
     if (activeTab === "idp") {
-      const totalPlans = IDP_REPORT_ROWS.reduce((a, r) => a + r.totalPlans, 0);
-      const completedPlans = IDP_REPORT_ROWS.reduce((a, r) => a + r.completedPlans, 0);
-      const avgProgress = Math.round(
-        IDP_REPORT_ROWS.reduce((a, r) => a + r.avgProgress, 0) / IDP_REPORT_ROWS.length
-      );
-      const avgAchieved = Math.round(
-        IDP_REPORT_ROWS.reduce((a, r) => a + r.achievedRate, 0) / IDP_REPORT_ROWS.length
-      );
+      const totalPlans = idpRows.reduce((a, r) => a + r.totalPlans, 0);
+      const completedPlans = idpRows.reduce((a, r) => a + r.completedPlans, 0);
+      const avgProgress = idpRows.length
+        ? Math.round(idpRows.reduce((a, r) => a + r.avgProgress, 0) / idpRows.length)
+        : 0;
+      const avgAchieved = idpRows.length
+        ? Math.round(idpRows.reduce((a, r) => a + r.achievedRate, 0) / idpRows.length)
+        : 0;
       return [
         {
           label: "แผน IDP รวมทั้งองค์กร",
@@ -414,10 +389,10 @@ export function ReportsWorkspace() {
     }
 
     if (activeTab === "certificates") {
-      const issued = CERTIFICATE_REPORT_ROWS.reduce((a, r) => a + r.issuedCount, 0);
-      const valid = CERTIFICATE_REPORT_ROWS.reduce((a, r) => a + r.validCount, 0);
-      const expiring = CERTIFICATE_REPORT_ROWS.reduce((a, r) => a + r.expiringCount, 0);
-      const expired = CERTIFICATE_REPORT_ROWS.reduce((a, r) => a + r.expiredCount, 0);
+      const issued = certRows.reduce((a, r) => a + r.issuedCount, 0);
+      const valid = certRows.reduce((a, r) => a + r.validCount, 0);
+      const expiring = certRows.reduce((a, r) => a + r.expiringCount, 0);
+      const expired = certRows.reduce((a, r) => a + r.expiredCount, 0);
       return [
         {
           label: "ใบรับรองที่ออกทั้งหมด",
@@ -530,11 +505,11 @@ export function ReportsWorkspace() {
     }
 
     if (activeTab === "budget") {
-      const totalAlloc = TRAINING_BUDGET_ROWS.reduce((a, r) => a + r.allocated, 0);
-      const totalSpent = TRAINING_BUDGET_ROWS.reduce((a, r) => a + r.spent, 0);
-      const totalReserved = TRAINING_BUDGET_ROWS.reduce((a, r) => a + r.reserved, 0);
+      const totalAlloc = budgetRows.reduce((a, r) => a + r.allocated, 0);
+      const totalSpent = budgetRows.reduce((a, r) => a + r.spent, 0);
+      const totalReserved = budgetRows.reduce((a, r) => a + r.reserved, 0);
       const remaining = totalAlloc - totalSpent - totalReserved;
-      const utilPct = Math.round(((totalSpent + totalReserved) / totalAlloc) * 100);
+      const utilPct = totalAlloc > 0 ? Math.round(((totalSpent + totalReserved) / totalAlloc) * 100) : 0;
       return [
         {
           label: "งบจัดสรรรวมทั้งหมด",
@@ -567,12 +542,11 @@ export function ReportsWorkspace() {
       ];
     }
 
-    const totalHeadcount = PERF_REPORT_ROWS.reduce((a, r) => a + r.headcount, 0);
-    const totalEval = PERF_REPORT_ROWS.reduce((a, r) => a + r.evaluatedCount, 0);
-    const totalGradeA = PERF_REPORT_ROWS.reduce((a, r) => a + r.gradeA, 0);
-    const avgScore = (
-      PERF_REPORT_ROWS.reduce((a, r) => a + r.avgScore, 0) / PERF_REPORT_ROWS.length
-    ).toFixed(2);
+    const totalHeadcount = perfRows.reduce((a, r) => a + r.headcount, 0);
+    const totalEval = perfRows.reduce((a, r) => a + r.evaluatedCount, 0);
+    const totalGradeA = perfRows.reduce((a, r) => a + r.gradeA, 0);
+    const weightedPerfScore = perfRows.reduce((a, r) => a + r.avgScore * r.evaluatedCount, 0);
+    const avgScore = totalEval > 0 ? (weightedPerfScore / totalEval).toFixed(2) : "0.00";
     return [
       {
         label: "อัตราประเมินครบถ้วน",
@@ -597,13 +571,13 @@ export function ReportsWorkspace() {
       },
       {
         label: "ผู้เข้าแผน PIP",
-        value: `${PERF_REPORT_ROWS.reduce((a, r) => a + r.pipCount, 0)} คน`,
+        value: `${perfRows.reduce((a, r) => a + r.pipCount, 0)} คน`,
         sub: "อยู่ระหว่างติดตามแผนปรับปรุงผลงาน",
         icon: <Users className="h-5 w-5" />,
         color: "bg-[#FEF3C7] text-[#D97706]",
       },
     ];
-  }, [activeTab]);
+  }, [activeTab, perfRows, budgetRows, gapRows, idpRows, certRows]);
 
   const meta = TAB_META[activeTab];
 
@@ -618,15 +592,17 @@ export function ReportsWorkspace() {
           <p className="text-sm text-[#64748B]">{meta.subtitle}</p>
         </div>
 
-        <Tooltip content="ศูนย์ส่งออกรายงานสรุปผู้บริหาร (รองรับ Excel CSV และ PDF Print)">
-          <Button
-            variant="primary"
-            leftIcon={<Download className="h-4 w-4" />}
-            onClick={() => setExportOpen(true)}
-          >
-            ศูนย์ส่งออกรายงาน
-          </Button>
-        </Tooltip>
+        {canExport && (
+          <Tooltip content="ศูนย์ส่งออกรายงานสรุปผู้บริหาร (รองรับ Excel CSV และ PDF Print)">
+            <Button
+              variant="primary"
+              leftIcon={<Download className="h-4 w-4" />}
+              onClick={() => setExportOpen(true)}
+            >
+              ศูนย์ส่งออกรายงาน
+            </Button>
+          </Tooltip>
+        )}
       </div>
 
       {/* Context-Aware 4 White KPI Cards */}
@@ -665,7 +641,7 @@ export function ReportsWorkspace() {
 
       <Card className="p-6">
         {activeTab === "performance" && (
-          <PerformanceReportPanel rows={PERF_REPORT_ROWS} onNotify={notify} />
+          <PerformanceReportPanel rows={perfRows} onNotify={notify} />
         )}
         {activeTab === "training" && (
           <TrainingSummaryReportPanel rows={TRAINING_REPORT_ROWS} onNotify={notify} />
@@ -674,12 +650,14 @@ export function ReportsWorkspace() {
           <TrainingHistoryReportPanel rows={TRAINING_HISTORY_ROWS} onNotify={notify} />
         )}
         {activeTab === "budget" && (
-          <TrainingBudgetReportPanel rows={TRAINING_BUDGET_ROWS} onNotify={notify} />
+          <TrainingBudgetReportPanel rows={budgetRows} onNotify={notify} />
         )}
         {activeTab === "skill-gap" && (
-          <SkillGapReportPanel rows={SKILL_GAP_REPORT_ROWS} onNotify={notify} />
+          <SkillGapReportPanel rows={gapRows} onNotify={notify} />
         )}
-        {activeTab === "idp" && <IdpReportPanel rows={IDP_REPORT_ROWS} onNotify={notify} />}
+        {activeTab === "idp" && (
+          <IdpReportPanel rows={idpRows} onNotify={notify} />
+        )}
         {activeTab === "talent-succession" && (
           <TalentSuccessionReportPanel
             rows={TALENT_SUCCESSION_REPORT_ROWS}
@@ -687,7 +665,7 @@ export function ReportsWorkspace() {
           />
         )}
         {activeTab === "certificates" && (
-          <CertificateReportPanel rows={CERTIFICATE_REPORT_ROWS} onNotify={notify} />
+          <CertificateReportPanel rows={certRows} onNotify={notify} />
         )}
       </Card>
 

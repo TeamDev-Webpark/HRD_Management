@@ -403,23 +403,21 @@ export function RolesListPanel({
           </>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {!editing && (
-              <Input
-                label="รหัสบทบาท (Role Code)"
-                required
-                value={formCode}
-                onChange={(e) => setFormCode(e.target.value)}
-              />
-            )}
+            <Input
+              label="รหัสบทบาท (Role Code)"
+              required={!editing}
+              value={formCode}
+              onChange={(e) => setFormCode(e.target.value)}
+              disabled={Boolean(editing)}
+            />
             <Input
               label="ชื่อบทบาท (Role Name)"
               required
               placeholder="เช่น Training Coordinator"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
-              className={editing ? "sm:col-span-2" : ""}
             />
           </div>
 
@@ -439,20 +437,35 @@ export function RolesListPanel({
                   : "กำหนดให้ผู้ใช้งานสามารถเลือกใช้บทบาทนี้ได้"}
               </p>
             </div>
-            <button
-              type="button"
-              disabled={Boolean(editing?.isProtectedAdmin)}
-              onClick={() => setFormActive((prev) => !prev)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                editing?.isProtectedAdmin
-                  ? "cursor-not-allowed bg-[#E2E8F0] text-[#64748B]"
-                  : formActive
-                    ? "cursor-pointer bg-emerald-600 text-white"
-                    : "cursor-pointer bg-slate-200 text-slate-700"
-              }`}
-            >
-              {formActive ? "เปิดใช้งาน" : "ปิดใช้งาน"}
-            </button>
+            {editing?.isProtectedAdmin ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                <Lock className="h-3 w-3" />
+                เปิดใช้งาน (ถาวร)
+              </span>
+            ) : (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={formActive}
+                onClick={() => setFormActive((prev) => !prev)}
+                className="inline-flex items-center gap-2 cursor-pointer"
+              >
+                <span
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    formActive ? "bg-emerald-600" : "bg-slate-300"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform ${
+                      formActive ? "translate-x-5.5" : "translate-x-1"
+                    }`}
+                  />
+                </span>
+                <span className={`text-xs font-semibold ${formActive ? "text-emerald-700" : "text-slate-500"}`}>
+                  {formActive ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+                </span>
+              </button>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -484,13 +497,13 @@ export function RolesListPanel({
               </div>
             </div>
 
-            <div className="max-h-60 overflow-y-auto rounded-xl border border-[#EEF2F6]">
+            <div className="overflow-hidden rounded-xl border border-[#E2E8F0]">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
+                <thead className="bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
                   <tr>
-                    <th className="px-3 py-2">โมดูล</th>
+                    <th className="px-3 py-1.5">โมดูล</th>
                     {PERMISSION_ACTIONS.map((a) => (
-                      <th key={a.key} className="px-2 py-2 text-center">
+                      <th key={a.key} className="px-2 py-1.5 text-center">
                         {a.label}
                       </th>
                     ))}
@@ -502,14 +515,14 @@ export function RolesListPanel({
                     const modPerms = formPerms[mod.id] ?? [];
                     return (
                       <tr key={mod.id} className="hover:bg-[#F8FAFC]/60">
-                        <td className="px-3 py-2 font-medium text-[#1E293B]">
+                        <td className="px-3 py-1.5 font-medium text-[#1E293B]">
                           {mod.name}
                           {locked && <Lock className="ml-1 inline h-3 w-3 text-[#2563EB]" />}
                         </td>
                         {PERMISSION_ACTIONS.map((act) => {
                           const checked = modPerms.includes(act.key);
                           return (
-                            <td key={act.key} className="px-2 py-2 text-center">
+                            <td key={act.key} className="px-2 py-1.5 text-center">
                               <button
                                 type="button"
                                 disabled={locked}

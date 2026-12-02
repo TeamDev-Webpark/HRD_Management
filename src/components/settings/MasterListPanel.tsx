@@ -19,6 +19,7 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type { MasterItem } from "@/data/mock/hrdSettings";
+import { usePermission } from "@/hooks/usePermission";
 
 interface MasterListPanelProps {
   title: string;
@@ -28,6 +29,7 @@ interface MasterListPanelProps {
   onNotify: (message: string) => void;
   codePlaceholder?: string;
   metaPlaceholder?: string;
+  onValidateDelete?: (item: MasterItem) => { allowed: boolean; reason?: string };
 }
 
 const PAGE_SIZE = 5;
@@ -47,7 +49,9 @@ export function MasterListPanel({
   onNotify,
   codePlaceholder = "เช่น CAT-NEW",
   metaPlaceholder = "เช่น 10 หลักสูตร / สเกล 1–5",
+  onValidateDelete,
 }: MasterListPanelProps) {
+  const { canDelete } = usePermission("m10");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [page, setPage] = useState(1);
@@ -159,6 +163,19 @@ export function MasterListPanel({
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
+    if (!canDelete) {
+      onNotify("คุณไม่มีสิทธิ์ลบข้อมูลในหมวดตั้งค่าระบบ");
+      setDeleteTarget(null);
+      return;
+    }
+    if (onValidateDelete) {
+      const check = onValidateDelete(deleteTarget);
+      if (!check.allowed) {
+        onNotify(check.reason || "ไม่สามารถลบรายการได้เนื่องจากถูกใช้งานอยู่");
+        setDeleteTarget(null);
+        return;
+      }
+    }
     onChange(items.filter((item) => item.id !== deleteTarget.id));
     onNotify(`ลบรายการ "${deleteTarget.name}" แล้ว`);
     setDeleteTarget(null);
@@ -299,16 +316,18 @@ export function MasterListPanel({
                             <Pencil className="h-4 w-4" />
                           </button>
                         </Tooltip>
-                        <Tooltip content="ลบรายการ">
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(item)}
-                            aria-label="ลบ"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-red-50 hover:text-[#DC2626] cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </Tooltip>
+                        {canDelete && (
+                          <Tooltip content="ลบรายการ">
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(item)}
+                              aria-label="ลบ"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-red-50 hover:text-[#DC2626] cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </Tooltip>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

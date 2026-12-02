@@ -101,6 +101,7 @@ export function SuccessorsPanel({
   // View Detail & Delete Modals
   const [viewTarget, setViewTarget] = useState<SuccessorItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SuccessorItem | null>(null);
+  const [showOptionalDetails, setShowOptionalDetails] = useState(false);
 
   const targetPositionOptions = useMemo(() => {
     const titles = Array.from(
@@ -161,9 +162,13 @@ export function SuccessorsPanel({
     setFormReadiness(item.readiness);
     setFormScore(item.readinessScore);
     setFormStatus(item.status);
-    setFormNominatedBy(item.nominatedBy ?? "หัวหน้าสายงาน");
-    setFormStrengths(item.strengths ?? "");
+    setFormNominatedBy(item.nominatedBy?.trim() || "หัวหน้าสายงาน");
+    setFormStrengths(
+      item.strengths?.trim() ||
+        `มีความพร้อมและศักยภาพเหมาะสมสำหรับตำแหน่ง ${item.targetKeyPosition}`
+    );
     setFormGap(item.developmentGap ?? "");
+    setShowOptionalDetails(false);
     setModalOpen(true);
   };
 
@@ -571,52 +576,66 @@ export function SuccessorsPanel({
             </div>
           </div>
 
-          {/* Nominated By & Status (if editing) */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label="ผู้เสนอชื่อ / ผู้สนับสนุน (Nominated By)"
-              value={formNominatedBy}
-              onChange={(e) => setFormNominatedBy(e.target.value)}
+          {/* Strengths (Required) */}
+          <div className="space-y-1.5">
+            <label className="block font-semibold text-[#334155]">
+              จุดแข็งและความเหมาะสมหลัก (Key Strengths) <span className="text-[#DC2626]">*</span>
+            </label>
+            <textarea
+              rows={2}
+              value={formStrengths}
+              onChange={(e) => setFormStrengths(e.target.value)}
+              placeholder="เช่น เข้าใจระบบงานหลักดีเยี่ยม ผลงานโดดเด่นต่อเนื่อง และเป็นที่ยอมรับในทีม..."
+              className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
             />
-            {editing && (
-              <Select
-                label="สถานะการรับรอง"
-                value={formStatus}
-                onChange={(v) => setFormStatus(v as SuccessorStatus)}
-                options={[
-                  { value: "confirmed", label: "ยืนยันรับรองแล้ว (Confirmed)" },
-                  { value: "nominated", label: "รอรับรอง (Nominated)" },
-                ]}
-              />
-            )}
           </div>
 
-          {/* Strengths & Development Gap */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block font-semibold text-[#334155]">
-                จุดแข็งและความเหมาะสมหลัก (Key Strengths) <span className="text-[#DC2626]">*</span>
-              </label>
-              <textarea
-                rows={3}
-                value={formStrengths}
-                onChange={(e) => setFormStrengths(e.target.value)}
-                placeholder="เช่น เข้าใจระบบงานหลักดีเยี่ยม ผลงานโดดเด่นต่อเนื่อง และเป็นที่ยอมรับในทีม..."
-                className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block font-semibold text-[#334155]">
-                สิ่งที่ต้องพัฒนาเพิ่มเติมก่อนรับตำแหน่ง (Development Gap)
-              </label>
-              <textarea
-                rows={3}
-                value={formGap}
-                onChange={(e) => setFormGap(e.target.value)}
-                placeholder="เช่น เสริมประสบการณ์บริหารงบประมาณ และการสื่อสารระดับผู้บริหาร..."
-                className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-              />
-            </div>
+          {/* Progressive Disclosure: Nominated By, Status & Development Gap */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white">
+            <button
+              type="button"
+              onClick={() => setShowOptionalDetails((prev) => !prev)}
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+            >
+              <span>ข้อมูลเพิ่มเติม (ผู้เสนอชื่อ / สถานะรับรอง / สิ่งที่ต้องพัฒนา)</span>
+              <span className="text-[#2563EB]">
+                {showOptionalDetails ? "ซ่อน" : "+ แสดงเพิ่มเติม"}
+              </span>
+            </button>
+            {showOptionalDetails && (
+              <div className="space-y-3 border-t border-[#E2E8F0] p-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="ผู้เสนอชื่อ / ผู้สนับสนุน (Nominated By)"
+                    value={formNominatedBy}
+                    onChange={(e) => setFormNominatedBy(e.target.value)}
+                  />
+                  {editing && (
+                    <Select
+                      label="สถานะการรับรอง"
+                      value={formStatus}
+                      onChange={(v) => setFormStatus(v as SuccessorStatus)}
+                      options={[
+                        { value: "confirmed", label: "ยืนยันรับรองแล้ว (Confirmed)" },
+                        { value: "nominated", label: "รอรับรอง (Nominated)" },
+                      ]}
+                    />
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-[#334155]">
+                    สิ่งที่ต้องพัฒนาเพิ่มเติมก่อนรับตำแหน่ง (Development Gap)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formGap}
+                    onChange={(e) => setFormGap(e.target.value)}
+                    placeholder="เช่น เสริมประสบการณ์บริหารงบประมาณ และการสื่อสารระดับผู้บริหาร..."
+                    className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </Modal>

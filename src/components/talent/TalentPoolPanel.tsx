@@ -118,9 +118,9 @@ const STATUS_META: Record<
 };
 
 const SCORE_OPTIONS = [
-  { value: "3", label: "3 — สูง (High / Exceeds)" },
-  { value: "2", label: "2 — ปานกลาง (Moderate / Meets)" },
-  { value: "1", label: "1 — ต้องพัฒนา (Low / Developing)" },
+  { value: "3", label: "3 — สูง (High)" },
+  { value: "2", label: "2 — ปานกลาง (Medium)" },
+  { value: "1", label: "1 — ต้องพัฒนา (Low)" },
 ];
 
 export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelProps) {
@@ -146,6 +146,7 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
   const [formNominatedBy, setFormNominatedBy] = useState(HRM_EMPLOYEES_REF[0].managerName);
   const [formReason, setFormReason] = useState("");
   const [formRetentionPlan, setFormRetentionPlan] = useState("");
+  const [showOptionalDetails, setShowOptionalDetails] = useState(false);
 
   // View Profile & Delete Modals
   const [viewTarget, setViewTarget] = useState<TalentPoolItem | null>(null);
@@ -192,6 +193,11 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
   };
 
   const openEditModal = (item: TalentPoolItem) => {
+    const hrmEmp = HRM_EMPLOYEES_REF.find(
+      (e) =>
+        e.employeeCode === item.employeeCode ||
+        e.name.toLowerCase() === item.employeeName.toLowerCase()
+    );
     setEditing(item);
     setFormEmpCode(item.employeeCode);
     setFormPosition(item.position);
@@ -202,9 +208,13 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
     setFormRisk(item.retentionRisk);
     setFormStatus(item.status);
     setFormNextRole(item.targetNextRole);
-    setFormNominatedBy(item.nominatedBy ?? "");
-    setFormReason(item.nominationReason ?? "");
+    setFormNominatedBy(item.nominatedBy?.trim() || hrmEmp?.managerName || "หัวหน้าสายงาน");
+    setFormReason(
+      item.nominationReason?.trim() ||
+        `ผลงานและศักยภาพโดดเด่นในระดับ ${item.tier} พร้อมพัฒนาสู่ตำแหน่ง ${item.targetNextRole}`
+    );
     setFormRetentionPlan(item.retentionPlan ?? "");
+    setShowOptionalDetails(item.retentionRisk === "high");
     setModalOpen(true);
   };
 
@@ -625,27 +635,6 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
             </div>
           </div>
 
-          {/* Status & Nominated By */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label="ผู้เสนอชื่อ / หัวหน้าสายงาน (Nominated By)"
-              value={formNominatedBy}
-              onChange={(e) => setFormNominatedBy(e.target.value)}
-            />
-            {editing && (
-              <Select
-                label="สถานะในทะเบียน Talent Pool"
-                value={formStatus}
-                onChange={(v) => setFormStatus(v as TalentPoolStatus)}
-                options={[
-                  { value: "active", label: "อยู่ใน Pool (Active)" },
-                  { value: "on-watch", label: "เฝ้าระวังรักษาตัว (On Watch)" },
-                  { value: "nominated", label: "รอคณะกรรมการอนุมัติ (Nominated)" },
-                ]}
-              />
-            )}
-          </div>
-
           {/* Nomination Justification */}
           <div className="space-y-1.5">
             <label className="block font-semibold text-[#334155]">
@@ -660,25 +649,61 @@ export function TalentPoolPanel({ items, onChange, onNotify }: TalentPoolPanelPr
             />
           </div>
 
-          {/* Retention Plan (Highlighted when Medium / High Risk) */}
-          <div
-            className={`space-y-1.5 rounded-xl border p-3 ${
-              formRisk === "high"
-                ? "border-rose-200 bg-rose-50/50"
-                : "border-[#E2E8F0] bg-white"
-            }`}
-          >
-            <label className="flex items-center gap-1.5 font-semibold text-[#334155]">
-              {formRisk === "high" && <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />}
-              <span>แผนการดูแลและรักษาบุคลากร (Retention Action Plan)</span>
-            </label>
-            <textarea
-              rows={2}
-              value={formRetentionPlan}
-              onChange={(e) => setFormRetentionPlan(e.target.value)}
-              placeholder="เช่น มอบหมายโปรเจกต์ท้าทาย, ทบทวน Career Path หรือจัด Executive Coaching..."
-              className="w-full rounded-lg border border-[#E2E8F0] bg-white p-2.5 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-            />
+          {/* Progressive Disclosure for Secondary Details */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white">
+            <button
+              type="button"
+              onClick={() => setShowOptionalDetails((prev) => !prev)}
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+            >
+              <span>ข้อมูลเพิ่มเติม (ผู้เสนอชื่อ / สถานะในทะเบียน / แผนรักษาบุคลากร)</span>
+              <span className="text-[#2563EB]">
+                {showOptionalDetails || formRisk === "high" ? "ซ่อน" : "+ แสดงเพิ่มเติม"}
+              </span>
+            </button>
+            {(showOptionalDetails || formRisk === "high") && (
+              <div className="space-y-3 border-t border-[#E2E8F0] p-3.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="ผู้เสนอชื่อ / หัวหน้าสายงาน (Nominated By)"
+                    value={formNominatedBy}
+                    onChange={(e) => setFormNominatedBy(e.target.value)}
+                  />
+                  {editing && (
+                    <Select
+                      label="สถานะในทะเบียน Talent Pool"
+                      value={formStatus}
+                      onChange={(v) => setFormStatus(v as TalentPoolStatus)}
+                      options={[
+                        { value: "active", label: "อยู่ใน Pool (Active)" },
+                        { value: "on-watch", label: "เฝ้าระวังรักษาตัว (On Watch)" },
+                        { value: "nominated", label: "รอคณะกรรมการอนุมัติ (Nominated)" },
+                      ]}
+                    />
+                  )}
+                </div>
+
+                <div
+                  className={`space-y-1.5 rounded-xl border p-3 ${
+                    formRisk === "high"
+                      ? "border-rose-200 bg-rose-50/50"
+                      : "border-[#E2E8F0] bg-[#F8FAFC]"
+                  }`}
+                >
+                  <label className="flex items-center gap-1.5 font-semibold text-[#334155]">
+                    {formRisk === "high" && <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />}
+                    <span>แผนการดูแลและรักษาบุคลากร (Retention Action Plan)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formRetentionPlan}
+                    onChange={(e) => setFormRetentionPlan(e.target.value)}
+                    placeholder="เช่น มอบหมายโปรเจกต์ท้าทาย, ทบทวน Career Path หรือจัด Executive Coaching..."
+                    className="w-full rounded-lg border border-[#E2E8F0] bg-white p-2.5 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </Modal>

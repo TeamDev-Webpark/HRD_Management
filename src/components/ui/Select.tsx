@@ -48,11 +48,12 @@ export function Select({
   disabled = false,
   id,
   className = "",
-  searchable = false,
+  searchable,
   searchPlaceholder = "ค้นหา...",
 }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
+  const isSearchable = searchable ?? options.length > 7;
 
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState<string>(defaultValue);
@@ -68,7 +69,7 @@ export function Select({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const displayOptions = useMemo(() => {
-    if (!searchable || !searchQuery.trim()) return options;
+    if (!isSearchable || !searchQuery.trim()) return options;
     const q = searchQuery.toLowerCase();
     return options.filter(
       (opt) =>
@@ -76,7 +77,7 @@ export function Select({
         opt.value.toLowerCase().includes(q) ||
         (opt.description && opt.description.toLowerCase().includes(q))
     );
-  }, [options, searchable, searchQuery]);
+  }, [options, isSearchable, searchQuery]);
 
   const selectedOption = options.find((opt) => opt.value === currentValue);
 
@@ -94,7 +95,7 @@ export function Select({
   const updatePosition = () => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const estimatedHeight = Math.min(displayOptions.length * 46 + (searchable ? 56 : 18), 300);
+    const estimatedHeight = Math.min(displayOptions.length * 46 + (isSearchable ? 56 : 18), 300);
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUpward = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
 
@@ -115,7 +116,7 @@ export function Select({
   }, [open, currentValue, displayOptions.length]);
 
   useEffect(() => {
-    if (open && searchable) {
+    if (open && isSearchable) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
@@ -192,9 +193,9 @@ export function Select({
   };
 
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
+    <div className={`flex flex-col gap-1.5 ${className}`}>
       {label && (
-        <label htmlFor={selectId} className="text-sm font-medium text-[#1E293B]">
+        <label htmlFor={selectId} className="text-[13.5px] font-semibold text-[#334155]">
           {label}
           {required && <span className="ml-0.5 text-[#DC2626]">*</span>}
         </label>
@@ -210,12 +211,12 @@ export function Select({
         aria-haspopup="listbox"
         onClick={() => !disabled && setOpen((prev) => !prev)}
         onKeyDown={handleKeyDown}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 text-left text-[15px] transition-all focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#94A3B8] cursor-pointer ${
+        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border px-3.5 text-left text-[15px] transition-all focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] cursor-pointer ${
           error
-            ? "border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/15"
+            ? "border-[#DC2626] bg-[#FEF2F2]/40 focus:ring-3 focus:ring-[#DC2626]/15"
             : open
-              ? "border-[#2563EB] ring-2 ring-[#2563EB]/15"
-              : "border-[#E2E8F0] hover:border-[#CBD5E1] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+              ? "border-[#2563EB] bg-white ring-3 ring-[#2563EB]/12"
+              : "border-[#CBD5E1] bg-[#F8FAFC]/60 hover:border-[#94A3B8] hover:bg-white focus:border-[#2563EB] focus:bg-white focus:ring-3 focus:ring-[#2563EB]/12"
         }`}
       >
         <span className={`truncate ${selectedOption ? "text-[#1E293B]" : "text-[#94A3B8]"}`}>
@@ -250,7 +251,7 @@ export function Select({
             }}
             className="z-[100] max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white shadow-lg shadow-slate-900/10 hrd-scrollbar"
           >
-            {searchable && (
+            {isSearchable && (
               <div className="sticky top-0 z-10 bg-white p-2 border-b border-[#E2E8F0]">
                 <div className="relative flex items-center">
                   <Search className="absolute left-2.5 h-3.5 w-3.5 text-[#94A3B8] pointer-events-none" />

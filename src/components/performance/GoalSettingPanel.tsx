@@ -543,93 +543,125 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
           )}
 
           {/* ส่วนที่ 2: รายละเอียดเป้าหมาย */}
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4">
-            <h4 className="text-sm font-bold text-[#0F172A] border-b border-[#F1F5F9] pb-2.5">
-              รายละเอียดเป้าหมายและค่าน้ำหนัก (Goal Details & Weight)
-            </h4>
-            <div>
-              <Input
-                label="ชื่อเป้าหมาย / ตัวชี้วัด"
-                placeholder="เช่น เพิ่มอัตราการส่งมอบงานตรงเวลาเป็น 95%"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                helperText="ระบุเป้าหมายที่วัดผลได้ชัดเจนและมีกำหนดเวลา"
-                required
-              />
-            </div>
+          <div className="rounded-xl border border-[#EEF2F6] bg-white p-4 space-y-3.5">
+            <Input
+              label="ชื่อเป้าหมาย / ตัวชี้วัด"
+              placeholder="เช่น เพิ่มอัตราการส่งมอบงานตรงเวลาเป็น 95%"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onClear={() => setTitle("")}
+              required
+            />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Input
+                  label="น้ำหนักคะแนน (%)"
+                  type="number"
+                  min={5}
+                  max={100}
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {[10, 20, 25, 30, 40].map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => setWeight(String(w))}
+                      className={`cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                        Number(weight) === w
+                          ? "bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]"
+                          : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#F1F5F9]"
+                      }`}
+                    >
+                      {w}%
+                    </button>
+                  ))}
+                </div>
+              </div>
               <Input
-                label="น้ำหนักคะแนน (%)"
-                type="number"
-                min={5}
-                max={100}
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                helperText="สัดส่วนน้ำหนักคะแนนของเป้าหมายนี้ (แนะนำ 10-40%)"
-              />
-              <Input
-                label="แผนกสังกัด (ดึงอัตโนมัติจากข้อมูลพนักงาน)"
+                label="แผนกสังกัด (อ้างอิง HRM)"
                 value={department}
                 disabled
-                helperText="อ้างอิงตามฝ่ายงานของพนักงานที่เลือก"
               />
             </div>
           </div>
 
           {/* ส่วนที่ 3: ผลการดำเนินงานจริงและความคืบหน้า */}
-          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4">
-            <h4 className="text-sm font-bold text-[#0F172A] border-b border-[#E2E8F0] pb-2.5">
-              ผลการดำเนินงานจริงและความคืบหน้า (Actual Progress)
-            </h4>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-[#EEF2F6] bg-[#F8FAFC]/70 p-4 space-y-3.5">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <Input
                 label="ค่าเป้าหมายที่กำหนด (Target)"
+                placeholder="เช่น 100% ตามกำหนด หรือ ≤ 2 วัน"
                 value={targetLabel}
                 onChange={(e) => setTargetLabel(e.target.value)}
-                helperText="เช่น 100% ตามกำหนด หรือ ≤ 2 วันทำการ"
               />
               <Input
                 label="ผลจริงปัจจุบัน (Actual)"
+                placeholder="เช่น กำลังเริ่มต้น หรือ 2.1 วัน"
                 value={actualLabel}
                 onChange={(e) => setActualLabel(e.target.value)}
-                helperText="เช่น กำลังเริ่มต้น หรือ 2.1 วันทำการ"
               />
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
-                <Input
-                  label="ความคืบหน้า (%)"
-                  type="number"
+            <div className="space-y-2 rounded-xl border border-[#EEF2F6] bg-white p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#1E293B]">
+                  ความคืบหน้า:{" "}
+                  <strong
+                    className={
+                      Number(progressPct) >= 100
+                        ? "text-[#16A34A]"
+                        : Number(progressPct) < 60
+                          ? "text-[#DC2626]"
+                          : "text-[#2563EB]"
+                    }
+                  >
+                    {Number(progressPct) >= 100
+                      ? "สำเร็จตามเป้าหมาย"
+                      : Number(progressPct) < 60
+                        ? "มีความเสี่ยง"
+                        : "ตามแผนงาน"}
+                  </strong>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[0, 25, 50, 75, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setProgressPct(String(pct))}
+                      className={`cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                        Number(progressPct) === pct
+                          ? "bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]"
+                          : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#F1F5F9]"
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
                   min={0}
                   max={100}
-                  value={progressPct}
+                  step={5}
+                  value={Math.min(100, Math.max(0, Number(progressPct) || 0))}
                   onChange={(e) => setProgressPct(e.target.value)}
-                  helperText="อัปเดตเปอร์เซ็นต์ความสำเร็จของเป้าหมาย (0-100%)"
+                  aria-label="ความคืบหน้า (%)"
+                  className="h-2 flex-1 cursor-pointer accent-[#2563EB]"
                 />
-                <div className="space-y-2 pt-1">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-[#64748B]">
-                      สถานะ:{" "}
-                      <strong className={Number(progressPct) >= 100 ? "text-[#16A34A]" : Number(progressPct) < 60 ? "text-[#DC2626]" : "text-[#2563EB]"}>
-                        {Number(progressPct) >= 100 ? "สำเร็จตามเป้าหมาย (Achieved)" : Number(progressPct) < 60 ? "มีความเสี่ยง (At-Risk)" : "ตามแผนงาน (On-Track)"}
-                      </strong>
-                    </span>
-                    <span className="font-bold text-[#0F172A] text-sm">{progressPct}%</span>
-                  </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                    <div
-                      className={`h-full transition-all duration-300 ${
-                        Number(progressPct) >= 100
-                          ? "bg-[#16A34A]"
-                          : Number(progressPct) < 60
-                          ? "bg-[#DC2626]"
-                          : "bg-[#2563EB]"
-                      }`}
-                      style={{ width: `${Math.min(100, Math.max(0, Number(progressPct) || 0))}%` }}
-                    />
-                  </div>
+                <div className="w-20 shrink-0">
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={progressPct}
+                    onChange={(e) => setProgressPct(e.target.value)}
+                    aria-label="ความคืบหน้า (%)"
+                  />
                 </div>
               </div>
             </div>

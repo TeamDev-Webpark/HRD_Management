@@ -18,7 +18,7 @@ import {
   Target,
   TrendingUp,
 } from "lucide-react";
-import { Card, InfoHint, Tooltip } from "@/components/ui";
+import { Card, InfoHint, StatCard } from "@/components/ui";
 import {
   INITIAL_COMPETENCY_ASSESSMENTS,
   INITIAL_COMPETENCY_DICTIONARY,
@@ -377,84 +377,45 @@ export function CompetencyWorkspace() {
         <p className="text-sm text-[#64748B]">{meta.subtitle}</p>
       </div>
 
-      {/* Sleek Minimal Workflow Explainer */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-2xs">
-        <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3 mb-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#2563EB] text-white text-[11px] font-bold">
-              i
-            </span>
-            <span className="text-xs font-bold text-[#0F172A]">
-              กระบวนการจัดการสมรรถนะ (Competency Workflow)
-            </span>
-          </div>
-          <span className="text-[11px] text-[#64748B]">3 ขั้นตอนเชื่อมต่ออัตโนมัติ</span>
+      {/* Compact 1-Line Workflow Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 shadow-2xs">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
+          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#2563EB] text-[11px] font-bold text-white">
+            i
+          </span>
+          <span>ขั้นตอนสมรรถนะ:</span>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="flex items-start gap-3 rounded-lg bg-[#F8FAFC] p-3 border border-[#F1F5F9]">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#475569]">
-              1
-            </span>
-            <div>
-              <p className="text-xs font-bold text-[#0F172A]">คลังสมรรถนะ</p>
-              <p className="text-[11px] text-[#64748B] mt-0.5 leading-relaxed">
-                กำหนดเกณฑ์พฤติกรรม Level 1–5 และหลักสูตรอบรมที่รองรับ
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-lg bg-[#F8FAFC] p-3 border border-[#F1F5F9]">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#475569]">
-              2
-            </span>
-            <div>
-              <p className="text-xs font-bold text-[#0F172A]">สมรรถนะประจำตำแหน่ง</p>
-              <p className="text-[11px] text-[#64748B] mt-0.5 leading-relaxed">
-                กำหนดระดับเป้าหมาย (Target Level) และน้ำหนักความสำคัญของตำแหน่ง
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-lg bg-[#F8FAFC] p-3 border border-[#F1F5F9]">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#475569]">
-              3
-            </span>
-            <div>
-              <p className="text-xs font-bold text-[#0F172A]">ประเมินผลและพัฒนา</p>
-              <p className="text-[11px] text-[#64748B] mt-0.5 leading-relaxed">
-                วัดผลจริง วิเคราะห์ Gap และส่งคอร์ส LMS เข้าแผนพัฒนา IDP
-              </p>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569]">
+          <span className="rounded-md bg-[#F8FAFC] px-2.5 py-1 border border-[#E2E8F0] font-medium">
+            1. คลังสมรรถนะ (Lv.1–5)
+          </span>
+          <span className="text-[#94A3B8]">→</span>
+          <span className="rounded-md bg-[#F8FAFC] px-2.5 py-1 border border-[#E2E8F0] font-medium">
+            2. สมรรถนะประจำตำแหน่ง
+          </span>
+          <span className="text-[#94A3B8]">→</span>
+          <span className="rounded-md bg-[#EFF6FF] px-2.5 py-1 border border-[#BFDBFE] font-medium text-[#1D4ED8]">
+            3. ประเมินผล &amp; ส่งเข้า IDP
+          </span>
         </div>
       </div>
 
-      {/* Context-Aware 4 White KPI Cards */}
+      {/* Context-Aware 4 Standard StatCards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpiCards.map((kpi) => (
-          <Tooltip
-            key={kpi.label}
-            className="block w-full"
-            title={kpi.label}
-            content={`${kpi.value} — ${kpi.sub}`}
-          >
-            <Card className="flex items-start justify-between gap-3 p-5 transition-colors hover:border-[#DCE6F5]">
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-[#64748B]">{kpi.label}</div>
-                <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#1E293B]">
-                  {kpi.value}
-                </div>
-                <div className="mt-1 text-xs text-[#94A3B8]">{kpi.sub}</div>
-              </div>
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${kpi.color}`}
-              >
-                {kpi.icon}
-              </div>
-            </Card>
-          </Tooltip>
-        ))}
+        {kpiCards.map((kpi, idx) => {
+          const tones = ["blue", "green", "yellow", "purple"] as const;
+          return (
+            <StatCard
+              key={kpi.label}
+              tone={tones[idx % tones.length]}
+              title={kpi.label}
+              tooltip={`${kpi.value} — ${kpi.sub}`}
+              value={kpi.value}
+              icon={kpi.icon}
+              footnote={kpi.sub}
+            />
+          );
+        })}
       </div>
 
       {toastMessage && (

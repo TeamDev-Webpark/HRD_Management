@@ -24,6 +24,8 @@ import type {
   GapPriority,
   SkillGapItem,
 } from "@/data/mock/skillAnalytics";
+import { competencyService } from "@/services/competencyService";
+import { usePermission } from "@/hooks/usePermission";
 
 interface SkillGapPanelProps {
   items: SkillGapItem[];
@@ -46,6 +48,7 @@ const STATUS_META: Record<GapActionStatus, { label: string; variant: "warning" |
 };
 
 export function SkillGapPanel({ items, onChange, onNotify }: SkillGapPanelProps) {
+  const { canEdit } = usePermission("m05");
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<"all" | GapPriority>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | GapActionStatus>("all");
@@ -72,12 +75,32 @@ export function SkillGapPanel({ items, onChange, onNotify }: SkillGapPanelProps)
   const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const handleUpdateStatus = (item: SkillGapItem, nextStatus: GapActionStatus) => {
+    if (!canEdit) {
+      onNotify("คุณไม่มีสิทธิ์ปรับสถานะช่องว่างทักษะ");
+      return;
+    }
+    if (nextStatus === "in-idp") {
+      const res = competencyService.routeToIdp({
+        employeeCode: item.employeeCode,
+        employeeName: item.employeeName,
+        department: item.department,
+        position: item.position,
+        competencyName: item.skillName,
+        recommendedTitle:
+          item.recommendedCourse || `พัฒนาทักษะ ${item.skillName}`,
+        currentLevel: item.actualLevel,
+        targetLevel: item.targetLevel,
+      });
+      onChange(
+        items.map((row) => (row.id === item.id ? { ...row, status: nextStatus } : row))
+      );
+      onNotify(`ส่งช่องว่างทักษะของ ${item.employeeName} เข้าแผน ${res.idpCode} เรียบร้อยแล้ว`);
+      return;
+    }
     onChange(
       items.map((row) => (row.id === item.id ? { ...row, status: nextStatus } : row))
     );
-    if (nextStatus === "in-idp") {
-      onNotify(`ส่งช่องว่างทักษะของ ${item.employeeName} เข้าแผนพัฒนา IDP เรียบร้อยแล้ว`);
-    } else if (nextStatus === "closed") {
+    if (nextStatus === "closed") {
       onNotify(`ปิดช่องว่างทักษะ (${item.skillName}) ของ ${item.employeeName} เรียบร้อยแล้ว`);
     }
   };

@@ -120,6 +120,7 @@ export function EmployeeCareerPlanPanel({
   // View Detail & Delete Modals
   const [viewTarget, setViewTarget] = useState<EmployeeCareerPlanItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EmployeeCareerPlanItem | null>(null);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -577,7 +578,7 @@ export function EmployeeCareerPlanPanel({
                 type="range"
                 min={0}
                 max={100}
-                step={5}
+                step={1}
                 value={formReadiness}
                 onChange={(e) => setFormReadiness(Number(e.target.value))}
                 className="w-full accent-[#2563EB]"
@@ -605,32 +606,46 @@ export function EmployeeCareerPlanPanel({
               />
             </div>
 
-            {/* Gap & Mentor Notes */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label className="block font-semibold text-[#334155]">
-                  สิ่งที่ยังต้องพัฒนา (Gap to Target Role)
-                </label>
-                <textarea
-                  rows={2}
-                  value={formGap}
-                  onChange={(e) => setFormGap(e.target.value)}
-                  placeholder="ระบุทักษะหรือประสบการณ์ที่ยังขาดเพื่อเตรียมเข้าแผน IDP..."
-                  className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block font-semibold text-[#334155]">
-                  ความเห็นและคำแนะนำจาก Mentor
-                </label>
-                <textarea
-                  rows={2}
-                  value={formMentorNotes}
-                  onChange={(e) => setFormMentorNotes(e.target.value)}
-                  placeholder="บันทึกพัฒนาการและคำแนะนำในการเตรียมตัวเลื่อนระดับ..."
-                  className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
-                />
-              </div>
+            {/* Progressive Disclosure: Gap & Mentor Notes */}
+            <div className="rounded-xl border border-[#E2E8F0] bg-white">
+              <button
+                type="button"
+                onClick={() => setShowOptionalFields((prev) => !prev)}
+                className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+              >
+                <span>ข้อมูลเพิ่มเติม (Gap ที่ต้องพัฒนา &amp; ความเห็นจาก Mentor)</span>
+                <span className="text-[#2563EB]">
+                  {showOptionalFields ? "ซ่อน" : "+ แสดงเพิ่มเติม"}
+                </span>
+              </button>
+              {showOptionalFields && (
+                <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] p-3.5 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="block font-semibold text-[#334155]">
+                      สิ่งที่ยังต้องพัฒนา (Gap to Target Role)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={formGap}
+                      onChange={(e) => setFormGap(e.target.value)}
+                      placeholder="ระบุทักษะหรือประสบการณ์ที่ยังขาดเพื่อเตรียมเข้าแผน IDP..."
+                      className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block font-semibold text-[#334155]">
+                      ความเห็นและคำแนะนำจาก Mentor
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={formMentorNotes}
+                      onChange={(e) => setFormMentorNotes(e.target.value)}
+                      placeholder="บันทึกพัฒนาการและคำแนะนำในการเตรียมตัวเลื่อนระดับ..."
+                      className="w-full rounded-xl border border-[#E2E8F0] p-3 text-xs text-[#1E293B] focus:border-[#2563EB] focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

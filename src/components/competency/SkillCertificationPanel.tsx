@@ -124,6 +124,7 @@ export function SkillCertificationPanel({
 
   // Delete Confirmation state
   const [deleteTarget, setDeleteTarget] = useState<SkillCertificationItem | null>(null);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
 
   // Filtered Items
   const filtered = useMemo(() => {
@@ -660,7 +661,7 @@ export function SkillCertificationPanel({
             <Select
               label="ระดับ / ประเภทใบรับรอง"
               value={formCertType}
-              onChange={(v) => setFormCertType(v as any)}
+              onChange={(v) => setFormCertType(v as "Professional" | "Specialty" | "Associate" | "Compliance")}
               options={CERT_TYPE_OPTIONS}
             />
             <Select
@@ -668,38 +669,6 @@ export function SkillCertificationPanel({
               value={formSkillTag}
               onChange={setFormSkillTag}
               options={SKILL_CATEGORIES.map((c) => ({ value: c, label: c }))}
-            />
-          </div>
-
-          {/* Competency Mapping */}
-          <div>
-            <Select
-              label="สมรรถนะที่เชื่อมโยง (Mapped Competency from Dictionary)"
-              value={formMappedCompetency}
-              onChange={setFormMappedCompetency}
-              options={[
-                { value: "", label: "— ไม่ระบุสมรรถนะที่เชื่อมโยง —" },
-                ...dictionary.map((d) => ({
-                  value: `${d.code} — ${d.name}`,
-                  label: `[${d.type}] ${d.code} — ${d.name}`,
-                })),
-              ]}
-            />
-          </div>
-
-          {/* Credential ID & Online URL */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label="เลขที่ใบรับรอง (Credential ID / Badge No.)"
-              placeholder="เช่น AWS-SAA-882419"
-              value={formCredentialNo}
-              onChange={(e) => setFormCredentialNo(e.target.value)}
-            />
-            <Input
-              label="ลิงก์ตรวจสอบออนไลน์ (Verification URL / Credly link)"
-              placeholder="https://www.credly.com/badges/..."
-              value={formCredentialUrl}
-              onChange={(e) => setFormCredentialUrl(e.target.value)}
             />
           </div>
 
@@ -735,13 +704,55 @@ export function SkillCertificationPanel({
             </label>
           </div>
 
-          {/* Attachment Name */}
-          <Input
-            label="ชื่อไฟล์แนบหลักฐาน (Certificate Attachment File)"
-            placeholder="เช่น AWS_Certificate_Natthapon.pdf"
-            value={formAttachmentName}
-            onChange={(e) => setFormAttachmentName(e.target.value)}
-          />
+          {/* Progressive Disclosure for Optional Evidence Fields */}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white">
+            <button
+              type="button"
+              onClick={() => setShowOptionalFields((prev) => !prev)}
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC]"
+            >
+              <span>ข้อมูลเพิ่มเติม (เลขที่ใบรับรอง / ลิงก์ตรวจสอบ / สมรรถนะ / ไฟล์แนบ)</span>
+              <span className="text-[#2563EB]">
+                {showOptionalFields ? "ซ่อน" : "+ แสดงเพิ่มเติม"}
+              </span>
+            </button>
+            {showOptionalFields && (
+              <div className="space-y-3 border-t border-[#E2E8F0] p-3.5">
+                <Select
+                  label="สมรรถนะที่เชื่อมโยง (Mapped Competency from Dictionary)"
+                  value={formMappedCompetency}
+                  onChange={setFormMappedCompetency}
+                  options={[
+                    { value: "", label: "— ไม่ระบุสมรรถนะที่เชื่อมโยง —" },
+                    ...dictionary.map((d) => ({
+                      value: `${d.code} — ${d.name}`,
+                      label: `[${d.type}] ${d.code} — ${d.name}`,
+                    })),
+                  ]}
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    label="เลขที่ใบรับรอง (Credential ID / Badge No.)"
+                    placeholder="เช่น AWS-SAA-882419"
+                    value={formCredentialNo}
+                    onChange={(e) => setFormCredentialNo(e.target.value)}
+                  />
+                  <Input
+                    label="ลิงก์ตรวจสอบออนไลน์ (Verification URL)"
+                    placeholder="https://www.credly.com/badges/..."
+                    value={formCredentialUrl}
+                    onChange={(e) => setFormCredentialUrl(e.target.value)}
+                  />
+                </div>
+                <Input
+                  label="ชื่อไฟล์แนบหลักฐาน (Attachment File)"
+                  placeholder="เช่น AWS_Certificate_Natthapon.pdf"
+                  value={formAttachmentName}
+                  onChange={(e) => setFormAttachmentName(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </Modal>
 

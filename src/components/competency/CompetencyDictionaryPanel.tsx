@@ -36,11 +36,18 @@ import {
   Tooltip,
 } from "@/components/ui";
 import {
+  INITIAL_COMPETENCY_ASSESSMENTS,
+  INITIAL_POSITION_COMPETENCIES,
   JOB_FAMILIES,
+  type CompetencyAssessmentItem,
   type CompetencyDictItem,
   type CompetencyLevelDefinition,
   type CompetencyType,
+  type PositionCompetencyItem,
 } from "@/data/mock/competencyFramework";
+import { readRepoValue } from "@/repositories/localStorageRepo";
+import { competencyService } from "@/services/competencyService";
+import { usePermission } from "@/hooks/usePermission";
 
 interface CompetencyDictionaryPanelProps {
   items: CompetencyDictItem[];
@@ -117,6 +124,7 @@ export function CompetencyDictionaryPanel({
   onChange,
   onNotify,
 }: CompetencyDictionaryPanelProps) {
+  const { canDelete } = usePermission("m05");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | CompetencyType>("all");
   const [jobFamilyFilter, setJobFamilyFilter] = useState("all");
@@ -257,6 +265,24 @@ export function CompetencyDictionaryPanel({
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
+    if (!canDelete) {
+      onNotify("คุณไม่มีสิทธิ์ลบข้อมูลในคลังสมรรถนะ");
+      setDeleteTarget(null);
+      return;
+    }
+    const positions = readRepoValue<PositionCompetencyItem[]>("hrd_cmp_pos_v1", INITIAL_POSITION_COMPETENCIES);
+    const assessments = readRepoValue<CompetencyAssessmentItem[]>("hrd_cmp_assess_v1", INITIAL_COMPETENCY_ASSESSMENTS);
+    const check = competencyService.canDeleteCompetency(
+      deleteTarget.code,
+      deleteTarget.name,
+      positions,
+      assessments
+    );
+    if (!check.allowed) {
+      onNotify(check.reason || "ไม่สามารถลบสมรรถนะนี้ได้เนื่องจากมีข้อมูลอ้างอิงอยู่");
+      setDeleteTarget(null);
+      return;
+    }
     onChange(items.filter((i) => i.id !== deleteTarget.id));
     onNotify(`ลบสมรรถนะ "${deleteTarget.name}" เรียบร้อยแล้ว`);
     setDeleteTarget(null);

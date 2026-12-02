@@ -30,6 +30,18 @@ import {
   INITIAL_TALENT_POOL,
   type TalentPoolItem,
 } from "@/data/mock/talentManagement";
+import {
+  INITIAL_ATTENDANCE,
+  INITIAL_ENROLLMENTS,
+  INITIAL_TRAINING_SESSIONS,
+  type AttendanceRecord,
+  type EnrollmentItem,
+  type TrainingSessionItem,
+} from "@/data/mock/trainingOperations";
+import { INITIAL_COURSE_CATALOG, type CourseCatalogItem } from "@/data/mock/trainingPlanning";
+import { INITIAL_BUDGET_ALLOCATIONS, type TrainingBudgetItem } from "@/data/mock/trainingResources";
+import { readRepoValue, writeRepoValue } from "@/repositories/localStorageRepo";
+import { trainingService } from "@/services/trainingService";
 import type { NotificationItem, RoleKey } from "@/types/hrd";
 
 export interface AssignedFormItem {
@@ -367,6 +379,26 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         targetRoles: ["manager", "admin"],
       };
 
+      const existingEnrollments = readRepoValue<EnrollmentItem[]>(
+        "hrd_trn_enrollments_v1",
+        INITIAL_ENROLLMENTS
+      );
+      const newEnrollment: EnrollmentItem = {
+        id: `ENR-ESS-${Date.now()}`,
+        code: newApproval.code,
+        employeeCode: ESS_EMPLOYEE_PROFILE.employeeCode,
+        employeeName: ESS_EMPLOYEE_PROFILE.name,
+        department: ESS_EMPLOYEE_PROFILE.department,
+        position: ESS_EMPLOYEE_PROFILE.position,
+        sessionCode: "SES-ESS",
+        courseTitle: target.courseName,
+        sessionDate: target.dateRange,
+        requestDate: "วันนี้",
+        approverName: MSS_MANAGER_PROFILE.name,
+        status: "pending",
+      };
+      writeRepoValue("hrd_trn_enrollments_v1", [newEnrollment, ...existingEnrollments]);
+
       return {
         ...prev,
         essTrainings: nextTrainings,
@@ -574,6 +606,54 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
           href: "/ess?tab=training",
           targetRoles: ["employee", "admin"],
         };
+
+        const existingEnrollments = readRepoValue<EnrollmentItem[]>(
+          "hrd_trn_enrollments_v1",
+          INITIAL_ENROLLMENTS
+        );
+        const matchedEnrollment = existingEnrollments.find(
+          (e) =>
+            e.employeeCode === req.employeeCode &&
+            e.courseTitle.toLowerCase() === req.courseName.toLowerCase()
+        );
+        if (matchedEnrollment) {
+          const updatedEnrollments = existingEnrollments.map((e) =>
+            e.id === matchedEnrollment.id ? { ...e, status: decision } : e
+          );
+          writeRepoValue("hrd_trn_enrollments_v1", updatedEnrollments);
+
+          if (decision === "approved") {
+            const sessions = readRepoValue<TrainingSessionItem[]>(
+              "hrd_trn_sessions_v1",
+              INITIAL_TRAINING_SESSIONS
+            );
+            const attendance = readRepoValue<AttendanceRecord[]>(
+              "hrd_trn_attendance_v1",
+              INITIAL_ATTENDANCE
+            );
+            const courses = readRepoValue<CourseCatalogItem[]>(
+              "hrd_trn_courses_v1",
+              INITIAL_COURSE_CATALOG
+            );
+            const budgets = readRepoValue<TrainingBudgetItem[]>(
+              "hrd_trn_budgets_v1",
+              INITIAL_BUDGET_ALLOCATIONS
+            );
+            const approved = trainingService.approveEnrollment(
+              matchedEnrollment,
+              sessions,
+              updatedEnrollments,
+              attendance,
+              courses,
+              budgets
+            );
+            if (approved.ok) {
+              writeRepoValue("hrd_trn_sessions_v1", approved.sessions);
+              writeRepoValue("hrd_trn_attendance_v1", approved.attendance);
+              writeRepoValue("hrd_trn_budgets_v1", approved.budgets);
+            }
+          }
+        }
 
         return {
           ...prev,

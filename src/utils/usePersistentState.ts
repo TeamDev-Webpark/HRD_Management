@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { subscribeStorageSync } from "@/repositories/localStorageRepo";
 
 /**
- * React state backed by localStorage so user edits persist across page switches and reloads.
+ * React state backed by localStorage so user edits persist across page switches,
+ * reloads, and cross-module repository updates.
  */
 export function usePersistentState<T>(
   storageKey: string,
@@ -39,8 +41,21 @@ export function usePersistentState<T>(
       setState(initialValue);
     };
     window.addEventListener("hrd-reset", handleReset);
-    return () => window.removeEventListener("hrd-reset", handleReset);
-  }, [initialValue]);
+    const unsubscribeSync = subscribeStorageSync(storageKey, () => {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          setState(JSON.parse(raw) as T);
+        }
+      } catch {
+        // Ignore sync read errors
+      }
+    });
+    return () => {
+      window.removeEventListener("hrd-reset", handleReset);
+      unsubscribeSync();
+    };
+  }, [initialValue, storageKey]);
 
   return [state, setState];
 }

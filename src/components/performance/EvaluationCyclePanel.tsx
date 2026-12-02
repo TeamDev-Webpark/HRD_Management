@@ -470,181 +470,179 @@ export function EvaluationCyclePanel({ items, onChange, onNotify }: EvaluationCy
         }
       >
         <div className="space-y-4">
-          {/* ส่วนที่ 1: ข้อมูลทั่วไปของรอบประเมิน */}
-          <div>
-            <label className="text-xs font-semibold text-[#0F172A] mb-2 block">
-              ข้อมูลทั่วไปของรอบประเมิน (Cycle Information)
-            </label>
-            <div className="space-y-3">
-              <Input
-                label="ชื่อรอบการประเมิน"
-                placeholder="เช่น การประเมินผลการปฏิบัติงานประจำปี 2570"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                helperText="ชื่อรอบประเมินที่จะแสดงบนหัวแบบฟอร์มของพนักงานและหัวหน้างาน"
-                required
-              />
+          {/* แม่แบบด่วน (Quick Presets) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC] px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[#475569]">เลือกแม่แบบด่วน:</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { type: "Annual", label: "ประจำปี 2570" },
+                  { type: "Mid-Year", label: "กลางปี H1" },
+                  { type: "Quarterly", label: "ไตรมาส Q1" },
+                  { type: "Probation", label: "ทดลองงาน" },
+                ] as const
+              ).map((preset) => (
+                <button
+                  key={preset.type}
+                  type="button"
+                  onClick={() => handleCycleTypeChange(preset.type)}
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    cycleType === preset.type
+                      ? "bg-[#2563EB] text-white shadow-2xs"
+                      : "bg-white text-[#475569] ring-1 ring-[#E2E8F0] hover:bg-[#F1F5F9]"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Select
-                  label="ประเภทรอบประเมิน"
-                  value={cycleType}
-                  onChange={(v) => handleCycleTypeChange(v as EvaluationCycleItem["cycleType"])}
-                  options={[
-                    { value: "Annual", label: "ประจำปี (Annual)" },
-                    { value: "Mid-Year", label: "กลางปี (Mid-Year)" },
-                    { value: "Probation", label: "ทดลองงาน (Probation)" },
-                    { value: "Quarterly", label: "รายไตรมาส (Quarterly)" },
-                  ]}
+          {/* ชื่อรอบ + ประเภท + สถานะ */}
+          <div className="space-y-3.5">
+            <Input
+              label="ชื่อรอบการประเมิน"
+              placeholder="เช่น การประเมินผลการปฏิบัติงานประจำปี 2570"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onClear={() => setName("")}
+              required
+            />
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <Select
+                label="ประเภทรอบประเมิน"
+                value={cycleType}
+                onChange={(v) => handleCycleTypeChange(v as EvaluationCycleItem["cycleType"])}
+                options={[
+                  { value: "Annual", label: "ประจำปี (Annual)" },
+                  { value: "Mid-Year", label: "กลางปี (Mid-Year)" },
+                  { value: "Probation", label: "ทดลองงาน (Probation)" },
+                  { value: "Quarterly", label: "รายไตรมาส (Quarterly)" },
+                ]}
+              />
+              <Select
+                label="สถานะเริ่มต้น"
+                value={status}
+                onChange={(v) => setStatus(v as CycleStatus)}
+                options={[
+                  { value: "upcoming", label: "รอเปิดรอบ (ยังไม่เปิดกรอก)" },
+                  { value: "active", label: "กำลังเปิดประเมิน (กรอกได้ทันที)" },
+                  { value: "closed", label: "ปิดรอบแล้ว" },
+                ]}
+              />
+            </div>
+          </div>
+
+          {/* ช่วงเวลา 2 การ์ดคู่กัน */}
+          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+            <div className="space-y-3 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC]/70 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-xs font-semibold text-[#1E293B]">ช่วงเก็บผลงาน</span>
+                <span className="text-[11px] font-medium text-[#2563EB]">
+                  {formatThaiSingleDate(periodStartDate)} – {formatThaiSingleDate(periodEndDate)}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  label="วันเริ่มต้น"
+                  type="date"
+                  value={periodStartDate}
+                  onChange={(e) => setPeriodStartDate(e.target.value)}
+                  required
                 />
-                <Select
-                  label="สถานะเริ่มต้น"
-                  value={status}
-                  onChange={(v) => setStatus(v as CycleStatus)}
-                  options={[
-                    { value: "upcoming", label: "รอเปิดรอบ (ยังไม่เปิดกรอก)" },
-                    { value: "active", label: "กำลังเปิดประเมิน (กรอกได้ทันที)" },
-                    { value: "closed", label: "ปิดรอบแล้ว" },
-                  ]}
+                <Input
+                  label="วันสิ้นสุด"
+                  type="date"
+                  value={periodEndDate}
+                  min={periodStartDate}
+                  onChange={(e) => setPeriodEndDate(e.target.value)}
+                  required
                 />
               </div>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
-                <span className="font-medium text-[#475569]">แม่แบบด่วน:</span>
-                <button
-                  type="button"
-                  onClick={() => handleCycleTypeChange("Annual")}
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
-                    cycleType === "Annual"
-                      ? "bg-[#2563EB] text-white font-medium"
-                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                  }`}
-                >
-                  ประจำปี 2570
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCycleTypeChange("Mid-Year")}
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
-                    cycleType === "Mid-Year"
-                      ? "bg-[#2563EB] text-white font-medium"
-                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                  }`}
-                >
-                  กลางปี H1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCycleTypeChange("Quarterly")}
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
-                    cycleType === "Quarterly"
-                      ? "bg-[#2563EB] text-white font-medium"
-                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                  }`}
-                >
-                  ไตรมาส Q1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCycleTypeChange("Probation")}
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
-                    cycleType === "Probation"
-                      ? "bg-[#2563EB] text-white font-medium"
-                      : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
-                  }`}
-                >
-                  ทดลองงาน
-                </button>
+            <div className="space-y-3 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC]/70 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-xs font-semibold text-[#1E293B]">ช่วงเปิดให้กรอกประเมิน</span>
+                <span className="text-[11px] font-medium text-[#1CA388]">
+                  {formatThaiSingleDate(reviewStartDate)} – {formatThaiSingleDate(reviewEndDate)}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  label="วันเปิดรับ"
+                  type="date"
+                  value={reviewStartDate}
+                  onChange={(e) => setReviewStartDate(e.target.value)}
+                  required
+                />
+                <Input
+                  label="กำหนดส่ง"
+                  type="date"
+                  value={reviewEndDate}
+                  min={reviewStartDate}
+                  onChange={(e) => setReviewEndDate(e.target.value)}
+                  required
+                />
               </div>
             </div>
           </div>
 
-          {/* ส่วนที่ 2: ช่วงเวลาผลงานที่นำมาประเมิน */}
-          <div className="border-t border-[#F1F5F9] pt-2">
-            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
-              ช่วงเวลาผลงานที่นำมาประเมิน (Performance Period)
-            </label>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
-                label="วันเริ่มต้นผลงาน"
-                type="date"
-                value={periodStartDate}
-                onChange={(e) => setPeriodStartDate(e.target.value)}
-                helperText={`เริ่มเก็บผลงาน: ${formatThaiSingleDate(periodStartDate)}`}
-                required
-              />
-              <Input
-                label="วันสิ้นสุดผลงาน"
-                type="date"
-                value={periodEndDate}
-                min={periodStartDate}
-                onChange={(e) => setPeriodEndDate(e.target.value)}
-                helperText={`สิ้นสุดรอบผลงาน: ${formatThaiSingleDate(periodEndDate)}`}
-                required
-              />
+          {/* สัดส่วนคะแนนแบบเลือกด่วน + Slider */}
+          <div className="space-y-2.5 rounded-xl border border-[#EEF2F6] bg-white p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#1E293B]">
+                สัดส่วนคะแนน (รวม 100%)
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[80, 70, 60, 50].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setKpiWeight(String(val))}
+                    className={`cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                      Number(kpiWeight) === val
+                        ? "bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]"
+                        : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    KPI {val}/{100 - val}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* ส่วนที่ 3: ช่วงเวลาเปิดระบบให้กรอกประเมิน */}
-          <div className="border-t border-[#F1F5F9] pt-2">
-            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
-              ช่วงเวลาเปิดระบบให้กรอกประเมิน (Review Window)
-            </label>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
-                label="วันเปิดรับแบบประเมิน"
-                type="date"
-                value={reviewStartDate}
-                onChange={(e) => setReviewStartDate(e.target.value)}
-                helperText={`เปิดรับให้กรอก: ${formatThaiSingleDate(reviewStartDate)}`}
-                required
-              />
-              <Input
-                label="วันปิดรับ (กำหนดส่ง)"
-                type="date"
-                value={reviewEndDate}
-                min={reviewStartDate}
-                onChange={(e) => setReviewEndDate(e.target.value)}
-                helperText={`กำหนดส่งสุดท้าย: ${formatThaiSingleDate(reviewEndDate)}`}
-                required
-              />
-            </div>
-          </div>
-
-          {/* ส่วนที่ 4: สัดส่วนคะแนนประเมิน */}
-          <div className="border-t border-[#F1F5F9] pt-2">
-            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
-              สัดส่วนคะแนนประเมิน (ต้องรวมได้ 100%)
-            </label>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
-              <Input
-                label="น้ำหนัก KPI (%)"
-                type="number"
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
                 min={0}
                 max={100}
-                value={kpiWeight}
+                step={5}
+                value={Math.min(100, Math.max(0, Number(kpiWeight) || 0))}
                 onChange={(e) => setKpiWeight(e.target.value)}
-                helperText="เป้าหมายเชิงผลงาน"
+                aria-label="สัดส่วนน้ำหนัก KPI"
+                className="h-2 flex-1 cursor-pointer accent-[#2563EB]"
               />
-              <Input
-                label="Competency (%)"
-                type="number"
-                value={String(Math.max(0, 100 - (Number(kpiWeight) || 0)))}
-                disabled
-                helperText="สมรรถนะพฤติกรรม (คำนวณอัตโนมัติ)"
-              />
-            </div>
-            <div className="space-y-1.5 pt-2">
-              <div className="flex justify-between text-xs text-[#64748B]">
-                <span>KPI: <strong className="text-[#2563EB]">{Number(kpiWeight) || 0}%</strong></span>
-                <span>Competency: <strong className="text-[#059669]">{Math.max(0, 100 - (Number(kpiWeight) || 0))}%</strong></span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                <div
-                  className="h-full bg-[#2563EB] transition-all"
-                  style={{ width: `${Math.min(100, Math.max(0, Number(kpiWeight) || 0))}%` }}
+              <div className="w-20 shrink-0">
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={kpiWeight}
+                  onChange={(e) => setKpiWeight(e.target.value)}
+                  aria-label="น้ำหนัก KPI (%)"
                 />
               </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[#2563EB]">
+                KPI: <strong>{Math.min(100, Math.max(0, Number(kpiWeight) || 0))}%</strong>
+              </span>
+              <span className="font-medium text-[#059669]">
+                Competency: <strong>{Math.max(0, 100 - (Number(kpiWeight) || 0))}%</strong>
+              </span>
             </div>
           </div>
         </div>

@@ -15,7 +15,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { Card, InfoHint, Tooltip } from "@/components/ui";
+import { Card, InfoHint, StatCard } from "@/components/ui";
 import {
   INITIAL_CAREER_PATHS,
   INITIAL_CAREER_REQUIREMENTS,
@@ -30,6 +30,8 @@ import { JobFamilyPanel } from "./JobFamilyPanel";
 import { CareerLadderPanel } from "./CareerLadderPanel";
 import { CareerRequirementsPanel } from "./CareerRequirementsPanel";
 import { EmployeeCareerPlanPanel } from "./EmployeeCareerPlanPanel";
+import { careerService } from "@/services/careerService";
+import { useHydrated } from "@/hooks/useHydrated";
 
 type CareerTabKey = "families" | "paths" | "requirements" | "plans";
 const VALID_TABS: CareerTabKey[] = ["families", "paths", "requirements", "plans"];
@@ -58,6 +60,7 @@ const TAB_META: Record<CareerTabKey, { title: string; subtitle: string; hint: st
 };
 
 export function CareerWorkspace() {
+  const hydrated = useHydrated();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") as CareerTabKey | null;
   const activeTab: CareerTabKey = tabParam && VALID_TABS.includes(tabParam) ? tabParam : "families";
@@ -243,31 +246,22 @@ export function CareerWorkspace() {
         <p className="text-sm text-[#64748B]">{meta.subtitle}</p>
       </div>
 
-      {/* Context-Aware 4 White KPI Cards */}
+      {/* Context-Aware 4 Standard StatCards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpiCards.map((kpi) => (
-          <Tooltip
-            key={kpi.label}
-            className="block w-full"
-            title={kpi.label}
-            content={`${kpi.value} — ${kpi.sub}`}
-          >
-            <Card className="flex items-start justify-between gap-3 p-5 transition-colors hover:border-[#DCE6F5]">
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-[#64748B]">{kpi.label}</div>
-                <div className="mt-1.5 text-2xl font-bold tracking-tight text-[#1E293B]">
-                  {kpi.value}
-                </div>
-                <div className="mt-1 text-xs text-[#94A3B8]">{kpi.sub}</div>
-              </div>
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${kpi.color}`}
-              >
-                {kpi.icon}
-              </div>
-            </Card>
-          </Tooltip>
-        ))}
+        {kpiCards.map((kpi, idx) => {
+          const tones = ["blue", "green", "yellow", "purple"] as const;
+          return (
+            <StatCard
+              key={kpi.label}
+              tone={tones[idx % tones.length]}
+              title={kpi.label}
+              tooltip={`${kpi.value} — ${kpi.sub}`}
+              value={kpi.value}
+              icon={kpi.icon}
+              footnote={kpi.sub}
+            />
+          );
+        })}
       </div>
 
       {toastMessage && (
@@ -306,7 +300,10 @@ export function CareerWorkspace() {
         )}
         {activeTab === "plans" && (
           <EmployeeCareerPlanPanel
-            items={plans}
+            items={plans.map((p) => ({
+              ...p,
+              readiness: careerService.computeEmployeeReadiness(p, hydrated),
+            }))}
             careerPaths={paths}
             requirements={requirements}
             onChange={setPlans}

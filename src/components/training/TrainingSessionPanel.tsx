@@ -437,127 +437,108 @@ export function TrainingSessionPanel({ items, onChange, onNotify }: TrainingSess
       >
         <div className="space-y-4">
           {/* ส่วนที่ 1: ข้อมูลหลักสูตรและรุ่น */}
-          <div>
-            <label className="text-xs font-semibold text-[#0F172A] mb-2 block">
-              ข้อมูลหลักสูตรและรุ่นอบรม (Course & Batch Information)
-            </label>
-            <div className="space-y-3">
+          <div className="space-y-3.5">
+            <Input
+              label="ชื่อหลักสูตร"
+              placeholder="เช่น Generative AI & Prompt Engineering for Work"
+              value={courseTitle}
+              onChange={(e) => setCourseTitle(e.target.value)}
+              onClear={() => setCourseTitle("")}
+              required
+            />
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <Input
-                label="ชื่อหลักสูตร"
-                placeholder="เช่น Generative AI & Prompt Engineering for Work"
-                value={courseTitle}
-                onChange={(e) => setCourseTitle(e.target.value)}
-                helperText="ชื่อหลักสูตรอบรมที่จะแสดงให้พนักงานเลือกสมัคร"
+                label="ชื่อรุ่น (Batch)"
+                placeholder="เช่น รุ่นที่ 1 / 2569"
+                value={batchName}
+                onChange={(e) => setBatchName(e.target.value)}
+              />
+              <Input
+                label="วิทยากรผู้สอน"
+                placeholder="ชื่อวิทยากรหรือสถาบันผู้บรรยาย"
+                value={trainerName}
+                onChange={(e) => setTrainerName(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-[#EEF2F6] bg-[#F8FAFC]/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-[#1E293B]">กำหนดการจัดอบรม</span>
+              <span className="text-[11px] font-medium text-[#2563EB]">
+                {formatThaiSingleDate(startDate)} – {formatThaiSingleDate(endDate)} ({startTime}–{endTime} น.)
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Input
+                label="วันเริ่มต้น"
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  if (!endDate || endDate < e.target.value) setEndDate(e.target.value);
+                }}
                 required
               />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  label="ชื่อรุ่น (Batch)"
-                  value={batchName}
-                  onChange={(e) => setBatchName(e.target.value)}
-                  helperText="เช่น รุ่นที่ 1 / 2569"
-                />
-                <Input
-                  label="วิทยากรผู้สอน"
-                  value={trainerName}
-                  onChange={(e) => setTrainerName(e.target.value)}
-                  helperText="ชื่อวิทยากรหรือสถาบันผู้บรรยาย"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* ส่วนที่ 2: กำหนดการจัดอบรม */}
-          <div className="border-t border-[#F1F5F9] pt-2">
-            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
-              กำหนดการจัดอบรม (Training Schedule)
-            </label>
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  label="วันเริ่มต้นอบรม"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value);
-                    if (!endDate || endDate < e.target.value) setEndDate(e.target.value);
-                  }}
-                  helperText={`เริ่มอบรม: ${formatThaiSingleDate(startDate)}`}
-                  required
-                />
-                <Input
-                  label="วันสิ้นสุดอบรม"
-                  type="date"
-                  value={endDate}
-                  min={startDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  helperText={`สิ้นสุดอบรม: ${formatThaiSingleDate(endDate)}`}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  label="เวลาเริ่มอบรม"
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  helperText="เวลาเริ่มเรียนต่อวัน"
-                />
-                <Input
-                  label="เวลาสิ้นสุดอบรม"
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  helperText="เวลาเลิกเรียนต่อวัน"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* ส่วนที่ 3: สถานที่และจำนวนรับ */}
-          <div className="border-t border-[#F1F5F9] pt-2">
-            <label className="text-xs font-semibold text-[#0F172A] mb-1.5 block">
-              สถานที่และจำนวนผู้เรียน (Location & Capacity)
-            </label>
-            <div className="space-y-3">
               <Input
-                label="สถานที่ / ช่องทางออนไลน์"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                helperText="ห้องอบรม หรือ ลิงก์ MS Teams / Zoom"
+                label="วันสิ้นสุด"
+                type="date"
+                value={endDate}
+                min={startDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                required
               />
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Select
-                  label="รูปแบบการอบรม"
-                  value={deliveryMode}
-                  onChange={(v) => setDeliveryMode(v as TrainingSessionItem["deliveryMode"])}
-                  options={[
-                    { value: "Onsite", label: "Onsite (ห้องเรียน)" },
-                    { value: "Online", label: "Online (สดออนไลน์)" },
-                    { value: "Hybrid", label: "Hybrid (ผสมผสาน)" },
-                  ]}
-                />
-                <Input
-                  label="จำนวนรับ (คน)"
-                  type="number"
-                  min={1}
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value)}
-                  helperText="ที่นั่งสูงสุดต่อรุ่น"
-                />
-                <Select
-                  label="สถานะรุ่น"
-                  value={status}
-                  onChange={(v) => setStatus(v as SessionStatus)}
-                  options={[
-                    { value: "open", label: "เปิดรับสมัคร" },
-                    { value: "ongoing", label: "กำลังอบรม" },
-                    { value: "completed", label: "เสร็จสิ้น" },
-                    { value: "cancelled", label: "ยกเลิกรุ่น" },
-                  ]}
-                />
-              </div>
+              <Input
+                label="เวลาเริ่ม"
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+              />
+              <Input
+                label="เวลาเลิก"
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3.5">
+            <Input
+              label="สถานที่ / ช่องทางออนไลน์"
+              placeholder="เช่น ห้องอบรมชั้น 5 หรือ ลิงก์ MS Teams / Zoom"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+              <Select
+                label="รูปแบบการอบรม"
+                value={deliveryMode}
+                onChange={(v) => setDeliveryMode(v as TrainingSessionItem["deliveryMode"])}
+                options={[
+                  { value: "Onsite", label: "Onsite (ห้องเรียน)" },
+                  { value: "Online", label: "Online (สดออนไลน์)" },
+                  { value: "Hybrid", label: "Hybrid (ผสมผสาน)" },
+                ]}
+              />
+              <Input
+                label="จำนวนรับ (คน)"
+                type="number"
+                min={1}
+                value={capacity}
+                onChange={(e) => setCapacity(e.target.value)}
+              />
+              <Select
+                label="สถานะรุ่น"
+                value={status}
+                onChange={(v) => setStatus(v as SessionStatus)}
+                options={[
+                  { value: "open", label: "เปิดรับสมัคร" },
+                  { value: "ongoing", label: "กำลังอบรม" },
+                  { value: "completed", label: "เสร็จสิ้น" },
+                  { value: "cancelled", label: "ยกเลิกรุ่น" },
+                ]}
+              />
             </div>
           </div>
         </div>
