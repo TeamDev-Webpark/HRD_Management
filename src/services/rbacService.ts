@@ -10,8 +10,8 @@ import type { RoleKey } from "@/types/hrd";
 
 const ROLE_TO_RBAC_ID: Record<RoleKey, string> = {
   admin: "role-admin",
-  manager: "role-mgr",
-  employee: "role-emp",
+  manager: "role-manager",
+  employee: "role-employee",
 };
 
 /**

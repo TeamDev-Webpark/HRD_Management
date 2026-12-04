@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Card, InfoHint, Tooltip } from "@/components/ui";
 import { useDemoStore } from "@/context/DemoStoreContext";
+import { talentService } from "@/services/talentService";
 import {
   INITIAL_POTENTIAL_ASSESSMENTS,
   INITIAL_TALENT_REVIEWS,
@@ -612,19 +613,7 @@ export function TalentWorkspace() {
                 items={potentials}
                 onChange={(nextPotentials) => {
                   setPotentials(nextPotentials);
-                  setPool(
-                    pool.map((t) => {
-                      const matched = nextPotentials.find(
-                        (p) => p.employeeCode === t.employeeCode && p.status === "assessed"
-                      );
-                      if (!matched) return t;
-                      const avg =
-                        (matched.learningAgility + matched.leadershipDrive + matched.strategicThinking) /
-                        3;
-                      const nextPotScore: 1 | 2 | 3 = avg >= 4.2 ? 3 : avg >= 3.5 ? 2 : 1;
-                      return { ...t, potential: nextPotScore };
-                    })
-                  );
+                  setPool(talentService.syncPoolFromPotentials(pool, nextPotentials));
                 }}
                 onNotify={notify}
               />
@@ -717,25 +706,7 @@ export function TalentWorkspace() {
                 successors={successors}
                 onChange={(nextReadiness) => {
                   setReadinessList(nextReadiness);
-                  setSuccessors(
-                    successors.map((s) => {
-                      const matched = nextReadiness.find(
-                        (r) =>
-                          r.candidateName === s.candidateName &&
-                          r.targetKeyPosition === s.targetKeyPosition
-                      );
-                      if (!matched) return s;
-                      const avg = Math.round(
-                        (matched.leadershipScore + matched.experienceScore + matched.skillMatchScore) /
-                          3
-                      );
-                      return {
-                        ...s,
-                        readiness: matched.readiness,
-                        readinessScore: avg,
-                      };
-                    })
-                  );
+                  setSuccessors(talentService.syncSuccessorsFromReadiness(successors, nextReadiness));
                 }}
                 onNotify={notify}
               />

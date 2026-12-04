@@ -190,7 +190,7 @@ export function ReportsWorkspace() {
 
     if (exportScope === "current") {
       if (activeTab === "performance") {
-        const list = matchDept(PERF_REPORT_ROWS);
+        const list = matchDept(perfRows);
         downloadCsv(
           `hrd-performance-${exportPeriod}.csv`,
           ["รหัสแผนก", "แผนก", "รอบประเมิน", "พนักงานทั้งหมด", "ประเมินแล้ว", "คะแนนเฉลี่ย", "เกรด A", "เกรด B", "เกรด C", "เข้า PIP"],
@@ -210,21 +210,21 @@ export function ReportsWorkspace() {
           list.map((r) => [r.employeeCode, r.employeeName, r.position, r.department, r.totalCourses, r.totalHours, r.targetHours, r.lastCourse])
         );
       } else if (activeTab === "budget") {
-        const list = matchDept(TRAINING_BUDGET_ROWS);
+        const list = matchDept(budgetRows);
         downloadCsv(
           `hrd-training-budget-${exportPeriod}.csv`,
           ["รหัสแผนก", "แผนก", "พนักงาน", "งบจัดสรร (บาท)", "ใช้จ่ายจริง (บาท)", "จองงบไว้ (บาท)", "คงเหลือ (บาท)"],
           list.map((r) => [r.deptCode, r.department, r.headcount, r.allocated, r.spent, r.reserved, r.allocated - r.spent - r.reserved])
         );
       } else if (activeTab === "skill-gap") {
-        const list = matchDept(SKILL_GAP_REPORT_ROWS);
+        const list = matchDept(gapRows);
         downloadCsv(
           `hrd-skill-gap-${exportPeriod}.csv`,
           ["รหัสแผนก", "แผนก", "พนักงานที่ประเมิน", "Gap ทั้งหมด", "ระดับเร่งด่วน", "ปิด Gap แล้ว", "ทักษะที่พบ Gap สูงสุด"],
           list.map((r) => [r.deptCode, r.department, r.assessedEmployees, r.totalGaps, r.criticalGaps, r.closedGaps, r.topGapSkill])
         );
       } else if (activeTab === "idp") {
-        const list = matchDept(IDP_REPORT_ROWS);
+        const list = matchDept(idpRows);
         downloadCsv(
           `hrd-idp-report-${exportPeriod}.csv`,
           ["รหัสแผนก", "แผนก", "แผน IDP ทั้งหมด", "สำเร็จแล้ว", "ความคืบหน้าเฉลี่ย (%)", "อัตราบรรลุเป้า (%)"],
@@ -241,7 +241,7 @@ export function ReportsWorkspace() {
         downloadCsv(
           `hrd-certificates-${exportPeriod}.csv`,
           ["รหัสหมวด", "หมวดใบรับรอง", "แหล่งที่มา", "ออกทั้งหมด", "ใช้งานได้", "ใกล้หมดอายุ", "หมดอายุแล้ว"],
-          CERTIFICATE_REPORT_ROWS.map((r) => [r.certCode, r.categoryName, r.source, r.issuedCount, r.validCount, r.expiringCount, r.expiredCount])
+          certRows.map((r) => [r.certCode, r.categoryName, r.source, r.issuedCount, r.validCount, r.expiringCount, r.expiredCount])
         );
       }
       setExportOpen(false);

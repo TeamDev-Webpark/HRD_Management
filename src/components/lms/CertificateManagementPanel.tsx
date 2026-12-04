@@ -26,6 +26,8 @@ import type {
   LmsCertificateItem,
 } from "@/data/mock/lmsAssessment";
 import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
+import { lmsService } from "@/services/lmsService";
+import { settingsService } from "@/services/settingsService";
 
 interface CertificateManagementPanelProps {
   items: LmsCertificateItem[];
@@ -82,15 +84,16 @@ export function CertificateManagementPanel({
 
   const handleIssue = () => {
     if (!empName.trim()) return;
+    const minPass = settingsService.getCertificateConfig().minPassScore;
     const created: LmsCertificateItem = {
       id: `CRT-${Date.now()}`,
-      certCode: `CERT-2569-${String(485 + items.length)}`,
+      certCode: lmsService.buildCertificateCode(items.length),
       employeeCode: empCode.trim() || "EMP-1130",
       employeeName: empName.trim(),
       department: department.trim() || "ฝ่ายพัฒนาทรัพยากรบุคคล",
-      position: "พนักงาน",
+      position: position.trim() || "พนักงาน",
       courseTitle: courseTitle.trim() || "หลักสูตรออนไลน์",
-      score: Math.min(100, Math.max(80, Number(score) || 90)),
+      score: Math.min(100, Math.max(minPass, Number(score) || 90)),
       issuedDate: formatCurrentThaiDate(),
       expiryDate: formatCurrentThaiDate(1),
       status: "valid",

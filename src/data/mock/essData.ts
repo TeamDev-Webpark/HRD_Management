@@ -32,6 +32,8 @@ export interface EssIdpActivity {
   dueDate: string;
   progress: number;
   status: "planned" | "in-progress" | "done";
+  reflectionNote?: string;
+  artifactLink?: string;
 }
 
 export interface EssTrainingItem {

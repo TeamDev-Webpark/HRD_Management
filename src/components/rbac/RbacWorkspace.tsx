@@ -8,13 +8,12 @@ import {
   Grid3x3,
   Lock,
   ShieldCheck,
-  UserCheck,
   Users,
 } from "lucide-react";
 import { Card, InfoHint, Tooltip } from "@/components/ui";
+import { useLayout } from "@/context/LayoutContext";
 import { formatCurrentThaiDate } from "@/utils/thaiDate";
 import { usePersistentState } from "@/utils/usePersistentState";
-import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
 import {
   HRD_MODULES_FOR_RBAC,
   INITIAL_RBAC_AUDIT_LOGS,
@@ -56,6 +55,7 @@ const TAB_META: Record<RbacTabKey, { title: string; subtitle: string; hint: stri
 
 export function RbacWorkspace() {
   const hydrated = useHydrated();
+  const { currentUser } = useLayout();
   const searchParams = useSearchParams();
   const rawTab = searchParams.get("tab");
   const normalizedTab = rawTab === "matrix" ? "roles" : rawTab;
@@ -89,7 +89,7 @@ export function RbacWorkspace() {
     const entry: RbacAuditLogItem = {
       id: `AUD-${Date.now()}`,
       timestamp: `${formatCurrentThaiDate()} ${hh}:${mm}`,
-      actorName: "พิมพ์ชนก วัฒนากูล",
+      actorName: currentUser.name,
       actionType,
       target,
       detail,
@@ -217,25 +217,6 @@ export function RbacWorkspace() {
     notify(`ลบบทบาท "${role.name}" เรียบร้อยแล้ว`);
   };
 
-  const handleSavePermissions = (
-    roleId: string,
-    nextPermissions: Record<string, PermissionAction[]>
-  ) => {
-    const target = roles.find((r) => r.id === roleId);
-    setRoles((prev) =>
-      prev.map((r) => (r.id === roleId ? { ...r, permissions: nextPermissions } : r))
-    );
-    if (target) {
-      const total = Object.values(nextPermissions).reduce((a, arr) => a + arr.length, 0);
-      appendAudit(
-        "PERMISSION_CHANGED",
-        `${target.name} (${target.code})`,
-        `บันทึกตารางสิทธิ์ใหม่ (เปิดใช้งานรวม ${total} สิทธิ์จาก 60 สิทธิ์)`
-      );
-      notify(`บันทึกตารางสิทธิ์ของบทบาท "${target.name}" เรียบร้อยแล้ว`);
-    }
-  };
-
   const handleAssignRole = (user: UserRoleMappingItem, nextRoleId: string) => {
     const nextRole = roles.find((r) => r.id === nextRoleId);
     if (!nextRole || user.roleId === nextRoleId) return;
@@ -269,7 +250,7 @@ export function RbacWorkspace() {
     status: "active" | "suspended",
     note?: string
   ) => {
-    const emp = HRM_EMPLOYEES_REF.find((e) => e.employeeCode === employeeCode);
+    const emp = hrmService.getEmployees(hydrated).find((e) => e.employeeCode === employeeCode);
     const role = roles.find((r) => r.id === roleId);
     if (!emp || !role) return;
     const exists = users.some((u) => u.employeeCode === emp.employeeCode);

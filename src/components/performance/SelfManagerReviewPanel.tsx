@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Award, ClipboardEdit, FolderOpen, Sparkles } from "lucide-react";
+import { AlertTriangle, ClipboardEdit, FolderOpen, Sparkles } from "lucide-react";
 import {
   Badge,
   Button,
@@ -21,6 +21,7 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type { AppraisalReviewItem, AppraisalStatus, FinalGrade } from "@/data/mock/pmsReview";
+import { pmsService } from "@/services/pmsService";
 
 interface SelfManagerReviewPanelProps {
   items: AppraisalReviewItem[];
@@ -29,14 +30,6 @@ interface SelfManagerReviewPanelProps {
 }
 
 const PAGE_SIZE = 5;
-
-const calculateGrade = (score: number): FinalGrade => {
-  if (score >= 4.5) return "A";
-  if (score >= 3.75) return "B+";
-  if (score >= 3.0) return "B";
-  if (score >= 2.0) return "C";
-  return "PIP";
-};
 
 const GRADE_BADGE_STYLE: Record<FinalGrade, string> = {
   A: "bg-emerald-100 text-emerald-800 border-emerald-300",
@@ -97,7 +90,7 @@ export function SelfManagerReviewPanel({
   const handleSubmitReview = () => {
     if (!reviewing) return;
     const score = Math.min(5, Math.max(1, Number(mgrScore) || 3.5));
-    const grade = calculateGrade(score);
+    const grade = pmsService.resolveGrade(score);
     onChange(
       items.map((item) =>
         item.id === reviewing.id
@@ -202,10 +195,10 @@ export function SelfManagerReviewPanel({
                             </span>
                             <span
                               className={`rounded px-1.5 py-0.2 text-[10px] font-bold border ${
-                                GRADE_BADGE_STYLE[calculateGrade(item.managerScore)]
+                                GRADE_BADGE_STYLE[pmsService.resolveGrade(item.managerScore)]
                               }`}
                             >
-                              เกรด {calculateGrade(item.managerScore)}
+                              เกรด {pmsService.resolveGrade(item.managerScore)}
                             </span>
                           </div>
                         ) : (
@@ -284,7 +277,7 @@ export function SelfManagerReviewPanel({
 
           {/* Calculated Grade Banner */}
           {(() => {
-            const pGrade = calculateGrade(Number(mgrScore) || 3.5);
+            const pGrade = pmsService.resolveGrade(Number(mgrScore) || 3.5);
             return (
               <div className="space-y-2">
                 <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">

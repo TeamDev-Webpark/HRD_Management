@@ -17,6 +17,7 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   Settings,
   ShieldCheck,
   Target,
@@ -75,10 +76,31 @@ function SidebarNavList({
   const searchParams = useSearchParams();
   const activeTabParam = searchParams.get("tab");
   const { role } = useLayout();
+  const [menuQuery, setMenuQuery] = useState("");
+  const normalizedQuery = menuQuery.trim().toLowerCase();
 
   const visibleMenus = ACTIVE_SIDEBAR_MENUS.filter(
     (item) => !item.roles || item.roles.includes(role)
-  );
+  )
+    .map((item) => {
+      if (!normalizedQuery) return item;
+      const parentMatches =
+        item.label.toLowerCase().includes(normalizedQuery) ||
+        item.labelEn.toLowerCase().includes(normalizedQuery);
+      if (parentMatches) return item;
+      if (item.children?.length) {
+        const matchedChildren = item.children.filter(
+          (sub) =>
+            (!sub.roles || sub.roles.includes(role)) &&
+            sub.label.toLowerCase().includes(normalizedQuery)
+        );
+        if (matchedChildren.length > 0) {
+          return { ...item, children: matchedChildren };
+        }
+      }
+      return null;
+    })
+    .filter((item): item is SidebarMenuItem => item !== null);
 
   const [expandedId, setExpandedId] = useState<string | null>(() => {
     const matched = ACTIVE_SIDEBAR_MENUS.find(
@@ -112,7 +134,40 @@ function SidebarNavList({
   }, []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {!collapsed && (
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={menuQuery}
+            onChange={(e) => setMenuQuery(e.target.value)}
+            placeholder="ค้นหาเมนู..."
+            aria-label="ค้นหาเมนู"
+            className="w-full rounded-xl border border-slate-700/80 bg-slate-800/70 py-1.5 pr-8 pl-8.5 text-[12.5px] text-slate-100 placeholder:text-slate-400 focus:border-[#60A5FA] focus:bg-slate-800 focus:outline-none"
+          />
+          {menuQuery && (
+            <button
+              type="button"
+              onClick={() => setMenuQuery("")}
+              aria-label="ล้างคำค้นหาเมนู"
+              className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-slate-400 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {sections.length === 0 && !collapsed && (
+        <div className="px-3 py-6 text-center text-xs text-slate-400">
+          ไม่พบเมนูที่ตรงกับ &ldquo;{menuQuery}&rdquo;
+        </div>
+      )}
+
       {sections.map((sec, secIdx) => (
         <div key={sec.sectionName}>
           {!collapsed ? (
@@ -154,7 +209,7 @@ function SidebarNavList({
                   (item.href === "/dashboard" && pathname === "/")
                 );
               })();
-              const isExpanded = expandedId === item.id;
+              const isExpanded = Boolean(normalizedQuery) || expandedId === item.id;
 
               if (hasChildren && !collapsed) {
                 return (
@@ -383,7 +438,7 @@ export function Sidebar() {
         )}
 
         {/* Active Navigation Items */}
-        <nav aria-label="เมนูหลัก" className="hrd-scrollbar flex-1 overflow-y-auto px-4 py-3.5">
+        <nav aria-label="เมนูหลัก" className="hrd-scrollbar flex-1 overflow-y-auto px-4 pt-3.5 pb-14">
           <Suspense fallback={null}>
             <SidebarNavList
               collapsed={collapsed}

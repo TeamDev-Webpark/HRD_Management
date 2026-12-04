@@ -71,7 +71,6 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
   const [progressPct, setProgressPct] = useState("0");
 
   const [deptFilter, setDeptFilter] = useState("all");
-  const [empSearch, setEmpSearch] = useState("");
 
   const uniqueDepartments = useMemo(() => {
     return Array.from(new Set(HRM_EMPLOYEES_REF.map((e) => e.department))).sort();
@@ -80,17 +79,9 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
   const modalFilteredEmployees = useMemo(() => {
     return HRM_EMPLOYEES_REF.filter((emp) => {
       if (deptFilter !== "all" && emp.department !== deptFilter) return false;
-      if (empSearch.trim()) {
-        const q = empSearch.trim().toLowerCase();
-        const mName = emp.name.toLowerCase().includes(q);
-        const mCode = emp.employeeCode.toLowerCase().includes(q);
-        const mPos = emp.position.toLowerCase().includes(q);
-        const mDept = emp.department.toLowerCase().includes(q);
-        if (!mName && !mCode && !mPos && !mDept) return false;
-      }
       return true;
     });
-  }, [deptFilter, empSearch]);
+  }, [deptFilter]);
 
   const selectedEmployee = useMemo(() => {
     return HRM_EMPLOYEES_REF.find((e) => e.employeeCode === employeeCode);
@@ -120,7 +111,6 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
     setTitle("");
     setFramework("OKR");
     setDeptFilter("all");
-    setEmpSearch("");
     const initialEmp = HRM_EMPLOYEES_REF[0];
     setEmployeeCode(initialEmp.employeeCode);
     setOwnerName(initialEmp.name);
@@ -472,13 +462,6 @@ export function GoalSettingPanel({ items, onChange, onNotify }: GoalSettingPanel
                       label: `🏢 ${d}`,
                     })),
                   ]}
-                />
-                <Input
-                  label="ค้นหาพนักงาน (ชื่อ / รหัส)"
-                  placeholder="เช่น ณัฐพล, EMP-1024..."
-                  value={empSearch}
-                  onChange={(e) => setEmpSearch(e.target.value)}
-                  helperText="พิมพ์เพื่อกรองแบบ Real-time"
                 />
               </div>
 

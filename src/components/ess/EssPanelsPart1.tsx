@@ -1382,7 +1382,7 @@ export function EssIdpPanel({
   onComplete,
 }: {
   items: EssIdpActivity[];
-  onComplete: (activityId: string, title: string) => void;
+  onComplete: (activityId: string, title: string, reflectionNote?: string, artifactLink?: string) => void;
 }) {
   const [completingItem, setCompletingItem] = useState<EssIdpActivity | null>(null);
   const [reflectionNote, setReflectionNote] = useState("");
@@ -1401,7 +1401,7 @@ export function EssIdpPanel({
 
   const handleConfirmDone = () => {
     if (!completingItem) return;
-    onComplete(completingItem.id, completingItem.title);
+    onComplete(completingItem.id, completingItem.title, reflectionNote, artifactLink);
     setCompletingItem(null);
   };
 

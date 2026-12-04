@@ -12,12 +12,9 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
-  Download,
-  FileArchive,
   FileText,
   FolderOpen,
   HelpCircle,
-  Layers,
   MonitorPlay,
   PlayCircle,
   TrendingUp,
@@ -31,25 +28,15 @@ import {
   INITIAL_ONLINE_ASSESSMENTS,
   INITIAL_QUESTION_BANK,
 } from "@/data/mock/lmsAssessment";
-import {
-  INITIAL_LMS_COURSES,
-  INITIAL_LMS_LESSONS,
-  INITIAL_LMS_MATERIALS,
-} from "@/data/mock/lmsCourses";
 import { CertificateManagementPanel } from "./CertificateManagementPanel";
 import { ElearningClassroomPanel } from "./ElearningClassroomPanel";
 import { LearningProgressPanel } from "./LearningProgressPanel";
-import { LmsLessonsPanel } from "./LmsLessonsPanel";
-import { LmsMaterialsPanel } from "./LmsMaterialsPanel";
 import { OnlineAssessmentPanel } from "./OnlineAssessmentPanel";
 import { QuestionBankPanel } from "./QuestionBankPanel";
 import { UnifiedLmsContentPanel } from "./UnifiedLmsContentPanel";
 
 type LmsTabKey =
   | "content"
-  | "courses"
-  | "lessons"
-  | "materials"
   | "questions"
   | "assessments"
   | "progress"
@@ -110,9 +97,6 @@ export function LmsWorkspace() {
 
   const [toast, setToast] = useState<string | null>(null);
   const [elearningCourses, setElearningCourses] = usePersistentState("hrd_lms_elearning_v1", INITIAL_ELEARNING_COURSES);
-  const [catalogCourses] = usePersistentState("hrd_lms_catalog_v1", INITIAL_LMS_COURSES);
-  const [lessons, setLessons] = usePersistentState("hrd_lms_lessons_v1", INITIAL_LMS_LESSONS);
-  const [materials, setMaterials] = usePersistentState("hrd_lms_materials_v1", INITIAL_LMS_MATERIALS);
   const [questions, setQuestions] = usePersistentState("hrd_lms_questions_v1", INITIAL_QUESTION_BANK);
   const [assessments, setAssessments] = usePersistentState("hrd_lms_assessments_v1", INITIAL_ONLINE_ASSESSMENTS);
   const [progressList, setProgressList] = usePersistentState("hrd_lms_progress_v1", INITIAL_LEARNING_PROGRESS);
@@ -191,25 +175,29 @@ export function LmsWorkspace() {
         passed,
       });
 
-      const newCertId = `CRT-${Date.now()}`;
-      const newCertCode = lmsService.buildCertificateCode(certificates.length);
-      setCertificates((prev) => [
-        {
-          id: newCertId,
-          certCode: newCertCode,
-          employeeCode: currentUser?.employeeCode || "EMP-1002",
-          employeeName: currentUser?.name || "สมชาย ประเสริฐ",
-          department: currentUser?.department || "Digital Marketing",
-          position: "Senior Specialist",
-          courseTitle: assessment.courseTitle,
-          score,
-          issuedDate: formatCurrentThaiDate(),
-          expiryDate: formatCurrentThaiDate(1),
-          status: "valid",
-        },
-        ...prev,
-      ]);
-      showToast(`ยินดีด้วย! คุณสอบผ่าน "${assessment.title}" (${score}%) และได้รับใบประกาศนียบัตรแล้ว`);
+      if (lmsService.shouldAutoIssueCertificate(score)) {
+        const newCertId = `CRT-${Date.now()}`;
+        const newCertCode = lmsService.buildCertificateCode(certificates.length);
+        setCertificates((prev) => [
+          {
+            id: newCertId,
+            certCode: newCertCode,
+            employeeCode: currentUser?.employeeCode || "EMP-1002",
+            employeeName: currentUser?.name || "สมชาย ประเสริฐ",
+            department: currentUser?.department || "Digital Marketing",
+            position: currentUser?.position || "Senior Specialist",
+            courseTitle: assessment.courseTitle,
+            score,
+            issuedDate: formatCurrentThaiDate(),
+            expiryDate: formatCurrentThaiDate(1),
+            status: "valid",
+          },
+          ...prev,
+        ]);
+        showToast(`ยินดีด้วย! คุณสอบผ่าน "${assessment.title}" (${score}%) และได้รับใบประกาศนียบัตรแล้ว`);
+      } else {
+        showToast(`สอบผ่าน "${assessment.title}" (${score}%) แล้ว (บันทึกประวัติการอบรมเรียบร้อย)`);
+      }
     } else {
       showToast(`บันทึกผลการทำแบบทดสอบ "${assessment.title}" (${score}%) แล้ว`);
     }
@@ -241,35 +229,34 @@ export function LmsWorkspace() {
       passed: true,
     });
 
-    // Issue certificate
-    const newCertId = `CRT-${Date.now()}`;
-    const newCertCode = lmsService.buildCertificateCode(certificates.length);
-    setCertificates((prev) => [
-      {
-        id: newCertId,
-        certCode: newCertCode,
-        employeeCode: currentUser?.employeeCode || "EMP-1002",
-        employeeName: currentUser?.name || "สมชาย ประเสริฐ",
-        department: currentUser?.department || "Digital Marketing",
-        position: "Senior Specialist",
-        courseTitle,
-        score,
-        issuedDate: formatCurrentThaiDate(),
-        expiryDate: formatCurrentThaiDate(1),
-        status: "valid",
-      },
-      ...prev,
-    ]);
-    showToast(`ยินดีด้วย! คุณเรียนจบหลักสูตร "${courseTitle}" และได้รับใบประกาศนียบัตรแล้ว`);
+    // Issue certificate if auto-issue & minPassScore met
+    if (lmsService.shouldAutoIssueCertificate(score)) {
+      const newCertId = `CRT-${Date.now()}`;
+      const newCertCode = lmsService.buildCertificateCode(certificates.length);
+      setCertificates((prev) => [
+        {
+          id: newCertId,
+          certCode: newCertCode,
+          employeeCode: currentUser?.employeeCode || "EMP-1002",
+          employeeName: currentUser?.name || "สมชาย ประเสริฐ",
+          department: currentUser?.department || "Digital Marketing",
+          position: currentUser?.position || "Senior Specialist",
+          courseTitle,
+          score,
+          issuedDate: formatCurrentThaiDate(),
+          expiryDate: formatCurrentThaiDate(1),
+          status: "valid",
+        },
+        ...prev,
+      ]);
+      showToast(`ยินดีด้วย! คุณเรียนจบหลักสูตร "${courseTitle}" และได้รับใบประกาศนียบัตรแล้ว`);
+    } else {
+      showToast(`เรียนจบหลักสูตร "${courseTitle}" (${score}%) และบันทึกประวัติการอบรมแล้ว`);
+    }
   };
 
   const renderContextualKpis = () => {
-    if (
-      activeTab === "content" ||
-      activeTab === "courses" ||
-      activeTab === "lessons" ||
-      activeTab === "materials"
-    ) {
+    if (activeTab === "content") {
       const elearningCount = elearningCourses.length;
       const totalHours = elearningCourses.reduce((s, c) => s + c.durationHours, 0);
 
@@ -533,10 +520,7 @@ export function LmsWorkspace() {
       </div>
 
       {/* Row 2: Active Content */}
-      {activeTab === "content" ||
-      activeTab === "courses" ||
-      activeTab === "lessons" ||
-      activeTab === "materials" ? (
+      {activeTab === "content" ? (
         classroomCourseId ? (
           <div className="space-y-4">
             <ElearningClassroomPanel

@@ -243,8 +243,8 @@ export function EssWorkspace() {
         {activeTab === "idp" && (
           <EssIdpPanel
             items={idpItems}
-            onComplete={(activityId, title) => {
-              completeEssIdp(activityId);
+            onComplete={(activityId, title, reflectionNote, artifactLink) => {
+              completeEssIdp(activityId, reflectionNote, artifactLink);
               notify(`บันทึกกิจกรรม IDP "${title}" เสร็จสมบูรณ์แล้ว (ซิงค์ไปยัง MSS อัตโนมัติ)`);
             }}
           />

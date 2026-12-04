@@ -101,7 +101,7 @@ interface DemoStoreValue extends PersistedDemoState {
     evidenceLink?: string,
     challengesNote?: string
   ) => void;
-  completeEssIdp: (activityId: string) => void;
+  completeEssIdp: (activityId: string, reflectionNote?: string, artifactLink?: string) => void;
   enrollEssTraining: (trainingId: string) => void;
   cancelEssTraining: (trainingId: string) => void;
   submitAssignedForm: (formId: string, note: string) => void;
@@ -302,11 +302,19 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
   );
 
   // ESS -> MSS: Complete IDP Activity
-  const completeEssIdp = useCallback((activityId: string) => {
+  const completeEssIdp = useCallback((activityId: string, reflectionNote?: string, artifactLink?: string) => {
     setState((prev) => {
       const targetAct = prev.essIdp.find((a) => a.id === activityId);
       const nextIdp = prev.essIdp.map((a) =>
-        a.id === activityId ? { ...a, progress: 100, status: "done" as const } : a
+        a.id === activityId
+          ? {
+              ...a,
+              progress: 100,
+              status: "done" as const,
+              reflectionNote: reflectionNote?.trim() || a.reflectionNote,
+              artifactLink: artifactLink?.trim() || a.artifactLink,
+            }
+          : a
       );
       const avgIdp = Math.round(
         nextIdp.reduce((a, i) => a + i.progress, 0) / nextIdp.length

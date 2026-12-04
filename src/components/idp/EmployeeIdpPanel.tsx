@@ -43,11 +43,9 @@ import type {
   IdpPurpose,
 } from "@/data/mock/idpData";
 import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
-import {
-  INITIAL_COMPETENCY_ASSESSMENTS,
-  INITIAL_COMPETENCY_DICTIONARY,
-} from "@/data/mock/competencyFramework";
-import { INITIAL_SKILL_GAPS } from "@/data/mock/skillAnalytics";
+import { INITIAL_COMPETENCY_DICTIONARY } from "@/data/mock/competencyFramework";
+import { idpService } from "@/services/idpService";
+import { useHydrated } from "@/hooks/useHydrated";
 
 interface EmployeeIdpPanelProps {
   items: EmployeeIdpItem[];
@@ -197,35 +195,13 @@ export function EmployeeIdpPanel({
     [formCompCode]
   );
 
-  // Detected skill gaps for currently selected employee
-  const employeeDetectedGaps = useMemo(() => {
-    const assessGaps = INITIAL_COMPETENCY_ASSESSMENTS.filter(
-      (a) =>
-        a.employeeCode === selectedEmpCode &&
-        a.actualLevel !== null &&
-        a.actualLevel < a.targetLevel
-    ).map((a) => ({
-      source: "ผลประเมินสมรรถนะ",
-      competencyCode: a.competencyCode ?? "",
-      name: a.competencyName,
-      current: a.actualLevel ?? 2,
-      target: a.targetLevel,
-      course: a.recommendedCourses?.[0],
-    }));
+  const hydrated = useHydrated();
 
-    const analyticsGaps = INITIAL_SKILL_GAPS.filter(
-      (g) => g.employeeCode === selectedEmpCode && g.status !== "closed"
-    ).map((g) => ({
-      source: "Skill Gap Analysis",
-      competencyCode: "",
-      name: g.skillName,
-      current: g.actualLevel,
-      target: g.targetLevel,
-      course: g.recommendedCourse,
-    }));
-
-    return [...assessGaps, ...analyticsGaps];
-  }, [selectedEmpCode]);
+  // Detected skill gaps for currently selected employee (reads live repository)
+  const employeeDetectedGaps = useMemo(
+    () => idpService.getLiveEmployeeGaps(selectedEmpCode, hydrated),
+    [selectedEmpCode, hydrated]
+  );
 
   const openCreateModal = () => {
     const defaultEmp = HRM_EMPLOYEES_REF[0];

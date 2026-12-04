@@ -20,7 +20,8 @@ import {
   Tooltip,
 } from "@/components/ui";
 import type { RoleDefinition, UserRoleMappingItem } from "@/data/mock/rbacData";
-import { HRM_EMPLOYEES_REF } from "@/data/mock/hrmReference";
+import { hrmService } from "@/services/hrmService";
+import { useHydrated } from "@/hooks/useHydrated";
 
 interface UserRoleMappingPanelProps {
   users: UserRoleMappingItem[];
@@ -59,13 +60,16 @@ export function UserRoleMappingPanel({
     if (!inactiveCurrent) return base;
     return [{ value: inactiveCurrent.id, label: `${inactiveCurrent.name} (ปิดใช้งาน)` }, ...base];
   };
+  const hydrated = useHydrated();
+  const hrmEmployees = useMemo(() => hrmService.getEmployees(hydrated), [hydrated]);
+
   const unmappedEmployees = useMemo(() => {
     const mappedCodes = new Set(users.map((u) => u.employeeCode));
-    return HRM_EMPLOYEES_REF.filter((e) => !mappedCodes.has(e.employeeCode));
-  }, [users]);
+    return hrmEmployees.filter((e) => !mappedCodes.has(e.employeeCode));
+  }, [users, hrmEmployees]);
 
   const [selectedEmpCode, setSelectedEmpCode] = useState(
-    () => unmappedEmployees[0]?.employeeCode ?? HRM_EMPLOYEES_REF[0]?.employeeCode ?? ""
+    () => unmappedEmployees[0]?.employeeCode ?? hrmEmployees[0]?.employeeCode ?? ""
   );
   const [selectedRoleId, setSelectedRoleId] = useState(() => activeRoles[0]?.id ?? "");
   const [formEmail, setFormEmail] = useState("");
@@ -73,8 +77,8 @@ export function UserRoleMappingPanel({
   const [formNote, setFormNote] = useState("");
 
   const selectedEmp = useMemo(
-    () => HRM_EMPLOYEES_REF.find((e) => e.employeeCode === selectedEmpCode) ?? unmappedEmployees[0],
-    [selectedEmpCode, unmappedEmployees]
+    () => hrmEmployees.find((e) => e.employeeCode === selectedEmpCode) ?? unmappedEmployees[0],
+    [selectedEmpCode, unmappedEmployees, hrmEmployees]
   );
 
   const selectedRole = useMemo(
@@ -88,7 +92,7 @@ export function UserRoleMappingPanel({
   }, [selectedRole]);
 
   const openAdd = () => {
-    const firstEmp = unmappedEmployees[0] ?? HRM_EMPLOYEES_REF[0];
+    const firstEmp = unmappedEmployees[0] ?? hrmEmployees[0];
     setSelectedEmpCode(firstEmp?.employeeCode ?? "");
     setFormEmail(firstEmp ? `${firstEmp.employeeCode.toLowerCase()}@company.co.th` : "");
     setSelectedRoleId(activeRoles[0]?.id ?? "");

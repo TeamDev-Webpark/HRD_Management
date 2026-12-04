@@ -30,6 +30,7 @@ import { EmployeeIdpPanel } from "./EmployeeIdpPanel";
 import { IdpActivitiesPanel } from "./IdpActivitiesPanel";
 import { IdpProgressPanel } from "./IdpProgressPanel";
 import { IdpEvaluationPanel } from "./IdpEvaluationPanel";
+import { idpService } from "@/services/idpService";
 
 type IdpTabKey = "plans" | "activities" | "tracking";
 const VALID_TABS: IdpTabKey[] = ["plans", "activities", "tracking"];
@@ -307,21 +308,7 @@ export function IdpWorkspace() {
             plans={plans}
             onChange={(nextActivities) => {
               setActivities(nextActivities);
-              setPlans((prevPlans) =>
-                prevPlans.map((p) => {
-                  const linked = nextActivities.filter((a) => a.idpCode === p.code);
-                  if (linked.length === 0) return p;
-                  const avgProg = Math.round(
-                    linked.reduce((acc, a) => acc + a.progress, 0) / linked.length
-                  );
-                  return {
-                    ...p,
-                    activitiesCount: linked.length,
-                    progress: avgProg,
-                    status: avgProg === 100 ? "completed" : p.status,
-                  };
-                })
-              );
+              setPlans((prevPlans) => idpService.rollupPlansFromActivities(prevPlans, nextActivities));
             }}
             onNotify={notify}
           />
@@ -361,39 +348,9 @@ export function IdpWorkspace() {
                 activities={activities}
                 onChange={(nextTrackings) => {
                   setTrackings(nextTrackings);
-                  const nextActivities = activities.map((act) => {
-                    const matched = nextTrackings.find(
-                      (t) =>
-                        (t.activityCode && t.activityCode === act.code) ||
-                        (t.employeeName === act.employeeName && t.activityTitle === act.title)
-                    );
-                    if (!matched) return act;
-                    return {
-                      ...act,
-                      progress: matched.progress,
-                      evidenceNote: matched.evidenceNote,
-                      status: (matched.progress >= 100
-                        ? "done"
-                        : matched.progress > 0
-                          ? "in-progress"
-                          : "planned") as "planned" | "in-progress" | "done",
-                    };
-                  });
+                  const nextActivities = idpService.syncActivitiesFromTrackings(activities, nextTrackings);
                   setActivities(nextActivities);
-                  setPlans((prevPlans) =>
-                    prevPlans.map((p) => {
-                      const linked = nextActivities.filter((a) => a.idpCode === p.code);
-                      if (linked.length === 0) return p;
-                      const avgProg = Math.round(
-                        linked.reduce((acc, a) => acc + a.progress, 0) / linked.length
-                      );
-                      return {
-                        ...p,
-                        progress: avgProg,
-                        status: avgProg === 100 ? "completed" : p.status,
-                      };
-                    })
-                  );
+                  setPlans((prevPlans) => idpService.rollupPlansFromActivities(prevPlans, nextActivities));
                 }}
                 onNotify={notify}
               />
